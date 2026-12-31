@@ -12,7 +12,7 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 
 ## Game
 
-![Gameplay: the ship shoots asteroids above the Earth](docs/game.gif)
+![Gameplay: fights on the Moon, in orbit and inside the alien ship](docs/game.gif)
 
 - Three missions: the Moon, the orbit of the Earth, and the inside of the alien ship. Each has three waves, bigger and faster every time, and a boss at the end.
 - On the Moon the ground is solid and gravity pulls the ship down gently. Every bump into it costs 5% of the hull. Knights jump at you, the tsar's head drops bullets from above, and bunkers fire from the ground.
@@ -58,17 +58,27 @@ Captions are in Russian with English subtitles.
 | --- | --- |
 | ![A black shell with a red star](docs/shot-bronya.jpg) | ![A fan of flames](docs/shot-iskra.jpg) |
 
-| Lunar Tsar, act 2 | Alien ship, act 3 |
-| --- | --- |
-| ![The burning camel gallops](docs/boss-tsar.jpg) | ![The mask on the burnt saucer](docs/boss-ship.jpg) |
+| The Moon | Earth orbit | Inside the alien ship |
+| --- | --- | --- |
+| ![Katyusha rockets hit a knight, a bunker and the tsar's head on the Moon](docs/moon.jpg) | ![Rockets chase asteroids, scouts and a mine](docs/orbit.jpg) | ![An engine, a propeller and an eye attack inside the ship](docs/ship.jpg) |
 
-| Star, act 3 | Star, act 4 |
-| --- | --- |
-| ![The burning star with three engines](docs/boss-star.jpg) | ![The star with a face flies like a comet](docs/boss-comet.jpg) |
+Every boss changes after each act:
 
-| The Moon | Lunar Tsar |
+| Lunar Tsar, act 1 | Act 2 | Act 3 |
+| --- | --- | --- |
+| ![The camel riders land and throw bullets around](docs/tsar-1.jpg) | ![The burning camel stomps the ground](docs/tsar-2.jpg) | ![The night ghost with a star above it](docs/tsar-3.jpg) |
+
+| Alien ship, act 1 | Act 2 | Act 3 |
+| --- | --- | --- |
+| ![The saucer fires its beam](docs/saucer-1.jpg) | ![The red saucer with wedges and its scouts](docs/saucer-2.jpg) | ![The mask on the burnt saucer fires a ring of bullets](docs/saucer-3.jpg) |
+
+| Heart of the Star, act 1 | Act 2 |
 | --- | --- |
-| ![Knights, a bunker and the tsar's head attack on the Moon](docs/moon.jpg) | ![The star fires its beam next to the camel riders](docs/moon-boss.jpg) |
+| ![A star of five engines against the shield](docs/star-1.jpg) | ![Red-hot engines hit by rockets](docs/star-2.jpg) |
+
+| Act 3 | Act 4 |
+| --- | --- |
+| ![The burning star with three engines](docs/star-3.jpg) | ![The star with a face flies like a comet](docs/star-4.jpg) |
 
 | Story of mission 2 | Story of mission 3 |
 | --- | --- |
@@ -82,13 +92,9 @@ Captions are in Russian with English subtitles.
 | --- | --- |
 | ![Tanks and bombers go to the front](docs/ending-front.jpg) | ![A soldier raises the banner over the fallen saucer](docs/ending-banner.jpg) |
 
-| Inside the alien ship | Heart of the Star |
+| Menu | Victory |
 | --- | --- |
-| ![An engine, a propeller and an eye attack inside the ship](docs/ship.jpg) | ![The burning star fires two beams](docs/ship-boss.jpg) |
-
-| Menu | Alien ship | Victory |
-| --- | --- | --- |
-| ![Main menu](docs/menu.jpg) | ![The alien ship fires its beam](docs/boss.jpg) | ![Victory screen](docs/victory.jpg) |
+| ![Main menu](docs/menu.jpg) | ![Victory screen](docs/victory.jpg) |
 
 | Missions | Leaderboard | Options | Game over |
 | --- | --- | --- | --- |
