@@ -57,14 +57,13 @@ class player: public Entity
     x+=dx;
     y+=dy;
 
-    if (GROUND>0) dy+=GRAVITY;
+    dy+=GRAVITY;
     wrap(0.4f);
    }
 
    private:
    static const int DASH_FRAMES = 11;
    static constexpr float DASH_SPEED = 20;
-   static constexpr float GRAVITY = 0.012f; // slabe przyciaganie Ksiezyca
    int dashFrames = 0;
    float dashX = 0, dashY = 0;
 

@@ -42,8 +42,8 @@ class Entity
       { if (y>H) y=0; if (y<0) y=H; }
      else if (y>GROUND-R)
       { y=GROUND-R; dy=-fabs(dy)*bounce; }
-     else if (y<R)
-      { y=R; dy=fabs(dy)*bounce; }
+     else if (y<CEILING+R)
+      { y=CEILING+R; dy=fabs(dy)*bounce; }
    }
 
    void draw(RenderWindow &app)

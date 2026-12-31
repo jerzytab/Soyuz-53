@@ -14,26 +14,33 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 
 ![Gameplay: the ship shoots asteroids above the Earth](docs/game.gif)
 
-- Two missions: the Moon first, then the orbit of the Earth. Each has three waves, bigger and faster every time, and a boss at the end.
+- Three missions: the Moon, the orbit of the Earth, and the inside of the alien ship. Each has three waves, bigger and faster every time, and a boss at the end.
 - On the Moon the ground is solid and gravity pulls the ship down gently. Knights jump at you, the tsar's head drops bullets from above, and bunkers fire from the ground.
 - The Moon belongs to the Lunar Tsar on a three-headed camel. It spits, jumps, gallops across the whole board, and at last the Star of Bethlehem lifts it up and fights for it.
 - Every asteroid is worth 10 points, and large ones break into two small ones.
 - In orbit alien helpers join the waves: scouts shoot at you, masks hunt you, and mines burst into shards when you come close. Shoot a mine from afar.
-- Then the alien ship from 1953 arrives. The fight has three acts with different attacks: aimed beams, volleys, ramming, called helpers, rings of bullets and a beam that sweeps the whole board. Red areas and glowing lights warn you before each blow. In the last act the ship shows its face. Each boss is worth 500 extra points.
+- Then the alien ship from 1953 arrives. The fight has three acts with different attacks: aimed beams, volleys, ramming, called helpers, rings of bullets and a beam that sweeps the whole board. Red areas and glowing lights warn you before each blow. In the last act the ship shows its face.
+- Shot down is not beaten: you fly inside the saucer. Walls close the board from above and below, engines ram you, propellers bounce off the floor and the ceiling, and eyes on the ceiling fire at you.
+- The last boss is the heart of the ship, a star of five engines. It spins them like a windmill, sends them flying across the board and sweeps it with two beams. In the end its shield cracks and the burning Star of Bethlehem comes out.
+- Each boss is worth 500 extra points.
 - The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting a boss 35%. At 0% the game is over, but you can try the same mission again. You get back the score and the Katyusha charge you started it with.
 - Reaching a mission unlocks it for good. From then on Play lets you choose where to start.
 - The crew repairs 25% after each wave, and the whole hull before each boss and each mission.
 - Dodge with a short dash. Nothing can hurt the ship during it, and the ring around the ship shows when the next one is ready.
 - Accurate shots charge the Katyusha. A full charge launches 12 homing rockets and sweeps enemy bullets off the board.
 - Mission control (ЦУП) reports on the radio when you do well, and when you do not.
-- Songs from the era play one after another in random order. Each boss has its own: *Whirlwinds of Danger* on the Moon and *The Sacred War* in the last fight.
+- Songs from the era play one after another in random order. Each boss has its own: *Whirlwinds of Danger* on the Moon, *March of the Enthusiasts* in orbit and *The Sacred War* in the last fight.
 - The 10 best scores are kept in `leaderboard_score.txt` next to the game, and unlocked missions in `progress.txt`. One game takes one place on the list, however many times you try a mission again.
 
 Captions are in Russian with English subtitles.
 
-| Mission 1: the Moon | Lunar Tsar |
+| The Moon | Lunar Tsar |
 | --- | --- |
 | ![Knights, a bunker and the tsar's head attack on the Moon](docs/moon.jpg) | ![The star fires its beam next to the camel riders](docs/moon-boss.jpg) |
+
+| Inside the alien ship | Heart of the Star |
+| --- | --- |
+| ![An engine, a propeller and an eye attack inside the ship](docs/ship.jpg) | ![The burning star fires two beams](docs/ship-boss.jpg) |
 
 | Menu | Alien ship | Victory |
 | --- | --- | --- |

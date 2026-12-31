@@ -27,8 +27,9 @@ const Song SONGS[] = {
     {"music/slavianka.ogg", "ПРОЩАНИЕ СЛАВЯНКИ", "Farewell of Slavianka", 1.9f},
 };
 const int SONG_COUNT = 6;
-const int BOSS_SONG = 0;
+const int BOSS_SONG = 0; // finalowy boss
 const int MOON_SONG = 3; // boss Ksiezyca
+const int ORBIT_SONG = 2; // statek obcych
 const int FIRST_SONG = 1; // gra po wlaczeniu gry
 
 // Music potrafi tylko sciszac, a ciche nagrania trzeba podglosnic
@@ -65,7 +66,7 @@ class Jukebox
    }
 
    // Boss: jego piosenka gra w petli az do calm
-   void battle(int song = BOSS_SONG)
+   void battle(int song)
    {
      fighting = true;
      battleSong = song;

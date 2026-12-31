@@ -28,13 +28,16 @@ class Boss
      Ring,    // pierscienie pociskow
      Sweep,   // snop zamiatajacy cala plansze
      Stomp,   // skok i fala uderzeniowa po gruncie
+     Spiral,  // pociski z wirujacych silnikow
+     Spin,    // wiatrak: silniki wysuwaja sie i wiruja
+     Lanes,   // silniki przelatuja przez plansze kilkoma pasami
      Changing, Falling, Gone
    };
 
    // Rozkaz dla gry: co ma sie pojawic na planszy
    struct Order
    {
-     enum Kind { Bolt, Rock, Scout, Hunter, Knight } kind;
+     enum Kind { Bolt, Rock, Scout, Hunter, Knight, Motor, Propeller } kind;
      float x, y, direction, speed;
    };
 
@@ -73,11 +76,15 @@ class Boss
 
    bool beamHits(float px, float py, float radius) const
    {
-     if (!beamOn())
-       return false;
      float dx = px - muzzle().x, dy = py - muzzle().y;
-     float side = dx * cos(aim) - dy * sin(aim), along = dx * sin(aim) + dy * cos(aim);
-     return along > 0 && fabs(side) < 14 + (BEAM_HALF - 14) * along / BEAM_LENGTH + radius;
+     for (int i = 0; beamOn() && i < beams(); i++)
+     {
+       float angle = aim + i * HALF_TURN;
+       float side = dx * cos(angle) - dy * sin(angle), along = dx * sin(angle) + dy * cos(angle);
+       if (along > 0 && fabs(side) < 14 + (BEAM_HALF - 14) * along / BEAM_LENGTH + radius)
+         return true;
+     }
+     return false;
    }
 
    static const int ACTS = 3;
@@ -90,6 +97,7 @@ class Boss
    bool slams = false;   // w tej klatce uderzyl w grunt
 
    protected:
+   static constexpr float HALF_TURN = 3.1415927f;
    static constexpr float SWEEP_ANGLE = 1;
    static const int SWEEP_TIME = 150;
    static const int BEAM_WARNING = 60;
@@ -97,6 +105,7 @@ class Boss
    static constexpr float BEAM_HALF = 150;
 
    virtual Vector2f muzzle() const = 0; // skad swieci snop
+   virtual int beams() const { return 1; } // drugi swieci w przeciwna strone
 
    bool enter(Move next)
    {
@@ -158,8 +167,15 @@ class Boss
                             {W + 20, middle + side * half + 2}, {-20, middle + side * half + 2}}, GOLD);
    }
 
-   // Snop albo czerwone ostrzezenie. Rysuje sie prosto w dol, obraca go widok
    void drawAimed(RenderTarget &target, const Poster &beam) const
+   {
+     for (int i = 0; i < beams(); i++)
+       drawOneBeam(target, beam, aim + i * HALF_TURN);
+     drawGlow(target, muzzle().x, muzzle().y, 90, beamOn() ? Color(220, 200, 120) : Color(170, 40, 20));
+   }
+
+   // Snop albo czerwone ostrzezenie. Rysuje sie prosto w dol, obraca go widok
+   void drawOneBeam(RenderTarget &target, const Poster &beam, float aim) const
    {
      const View normal = target.getView();
      View view = normal;
@@ -181,7 +197,6 @@ class Boss
                               {from.x + side * BEAM_HALF + 2, ground}, {from.x + side * BEAM_HALF - 2, ground}}, GOLD);
      }
      target.setView(normal);
-     drawGlow(target, from.x, from.y, 90, beamOn() ? Color(220, 200, 120) : Color(170, 40, 20));
    }
 
    Move last = Arriving;

@@ -19,8 +19,9 @@ const char *const DIFFICULTY_NAMES[3][2] = {
     {"ТРУДНАЯ", "Hard"},
 };
 const float DIFFICULTY_ASTEROIDS[3] = {0.6f, 1, 1.4f}; // mnoznik liczby asteroid
-const int BOSS_STRENGTH[3] = {80, 140, 200};              // tyle trafien wytrzymuje statek obcych
-const int MOON_BOSS_STRENGTH[3] = {55, 90, 115};          // a tyle boss Ksiezyca
+const int BOSS_STRENGTH[3] = {70, 120, 165};              // tyle trafien wytrzymuje statek obcych
+const int MOON_BOSS_STRENGTH[3] = {55, 85, 100};          // a tyle boss Ksiezyca
+const int HEART_BOSS_STRENGTH[3] = {90, 160, 220};        // i finalowy boss
 
 const char *const SETTING_NAMES[][2] = {
     {"МУЗЫКА", "Music"},
@@ -41,6 +42,7 @@ struct Settings
     float asteroids() const { return DIFFICULTY_ASTEROIDS[values[2]]; }
     int bossStrength() const { return BOSS_STRENGTH[values[2]]; }
     int moonBossStrength() const { return MOON_BOSS_STRENGTH[values[2]]; }
+    int heartBossStrength() const { return HEART_BOSS_STRENGTH[values[2]]; }
     bool story() const { return values[3]; }
     bool shake() const { return values[4]; }
 

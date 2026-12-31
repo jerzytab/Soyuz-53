@@ -9,6 +9,8 @@
 using namespace std;
 using namespace sf;
 
+enum Place { MOON, ORBIT, SHIP }; // gdzie toczy sie misja
+
 struct BoardArt
 {
     Poster cosmos{"game/cosmos.jpg"}, earth{"game/earth.png"}, sputnik{"game/sputnik.png"};
@@ -18,9 +20,12 @@ struct BoardArt
     Poster mask{"game/mask.png"}, bones{"game/bones.png"}, smoke{"game/smoke.png"}; // koniec gry
     Poster wreckNose{"game/wreck_nose.png"}, wreckTail{"game/wreck_tail.png"}, wreckFin{"game/wreck_fin.png"};
     Poster saucer{"game/saucer.png"}, beam{"intro/beam.jpg", true}, bolt{"game/bolt.png"};
-    Poster minions[6] = {{"game/scout.png"}, {"game/hunter.png"}, {"game/mine.png"}, // kolejnosc jak w MinionKind
-                         {"game/knight.png"}, {"game/head.png"}, {"game/bunker.png"}};
+    Poster minions[9] = {{"game/scout.png"}, {"game/hunter.png"}, {"game/mine.png"}, // kolejnosc jak w MinionKind
+                         {"game/knight.png"}, {"game/head.png"}, {"game/bunker.png"},
+                         {"game/motor.png"}, {"game/core.png"}, {"game/eye.png"}};
     Poster moon{"game/moon.png"}, king{"game/king.png"}, star{"game/star.png"}; // Ksiezyc
+    Poster wall{"game/wall.png", true}, wheel{"game/wheel.png"}, core{"game/core.png"}, motor{"game/motor.png"}; // wnetrze statku
+    Poster scrap[3] = {{"game/wheel.png"}, {"game/scrap1.png"}, {"game/scrap2.png"}}; // zlom zamiast asteroid
     Poster hero{"menu/cosmonaut.png"}, bomber{"intro/bomber.png"}, march{"intro/march.jpg"}; // zwyciestwo
 };
 
@@ -43,6 +48,73 @@ inline void drawMoon(RenderTarget &target, const BoardArt &art, float margin, fl
     art.earth.draw(target, W * 0.6f, 420 - 40 * easeOut(t / 40), 0.42f, Color(215, 220, 230));
     float ground = max(1.f, (W + 2 * margin) / art.moon.width());
     art.moon.draw(target, -margin, 690 - 105 * ground, ground, Color(205, 205, 222));
+}
+
+// Wnetrze statku obcych: czerwona sciana z oknami przesuwa sie, bo statek leci w glab. way: przebyta droga
+inline void drawShip(RenderTarget &target, const BoardArt &art, float margin, float way)
+{
+    float scale = max((W + 2 * margin) / art.cosmos.width(), (H + 2 * margin) / art.cosmos.height());
+    art.cosmos.draw(target, -margin, -margin, scale, Color(190, 190, 210));
+    const float size = art.wall.width(), stretch = (H + 2 * margin) / art.wall.height();
+    const float shift = fmod(way, size);
+    Sprite wall(art.wall.texture, IntRect(0, 0, W + 2 * margin + size + 2, art.wall.height()));
+    wall.setPosition(-margin - shift, -margin);
+    wall.setScale(1, stretch);
+    wall.setColor(Color(205, 195, 195));
+    target.draw(wall);
+    for (float x = -margin - shift; x < W + margin + 100; x += size / 2) // kola zaworow na wregach
+    {
+        Sprite wheel(art.wheel.texture);
+        wheel.setOrigin(art.wheel.width() / 2, art.wheel.height() / 2);
+        wheel.setPosition(x, 583);
+        wheel.setScale(0.52f, 0.52f);
+        wheel.setRotation(way * 0.35f);
+        wheel.setColor(Color(150, 140, 140));
+        target.draw(wheel);
+    }
+}
+
+inline void drawPlace(RenderTarget &target, const BoardArt &art, Place place, float margin, float t, float way)
+{
+    if (place == MOON)
+        drawMoon(target, art, margin, t);
+    else if (place == ORBIT)
+        drawCosmos(target, art, margin, t);
+    else
+        drawShip(target, art, margin, way);
+}
+
+const float MOTOR_SCALE = 0.42f, CORE_SCALE = 0.38f;
+
+// Silnik gwiazdy, dziobem w strone direction (stopnie)
+inline void drawMotor(RenderTarget &target, const Poster &motor, float x, float y, float direction, float scale, Color color = Color::White)
+{
+    Sprite engine(motor.texture);
+    engine.setOrigin(motor.width() / 2, motor.height() / 2);
+    engine.setPosition(x, y);
+    engine.setScale(scale * MOTOR_SCALE, scale * MOTOR_SCALE);
+    engine.setRotation(direction + 180); // na plakacie dziob jest z lewej
+    engine.setColor(color);
+    target.draw(engine);
+}
+
+// Serce statku: silniki jak ramiona gwiazdy, a w srodku wirujaca tarcza. reach: odleglosc silnikow od srodka
+inline void drawHeart(RenderTarget &target, const Poster &core, const Poster &motor, float x, float y, float spin, float reach,
+                      int motors, float scale, Color color = Color::White)
+{
+    for (int i = 0; i < motors; i++)
+    {
+        const float direction = spin + i * 360.f / motors;
+        drawMotor(target, motor, x + cos(direction * DEGTORAD) * reach * scale, y + sin(direction * DEGTORAD) * reach * scale,
+                  direction, scale, color);
+    }
+    Sprite disc(core.texture);
+    disc.setOrigin(core.width() / 2, core.height() / 2);
+    disc.setPosition(x, y);
+    disc.setScale(scale * CORE_SCALE, scale * CORE_SCALE);
+    disc.setRotation(-spin * 3);
+    disc.setColor(color);
+    target.draw(disc);
 }
 
 // Plomien z dyszy rakiety; angle jak w Entity
@@ -126,16 +198,18 @@ inline void drawSalvoTitle(RenderTarget &target, const Font &font, float t)
 }
 
 // Plansza przed misja: cel czai sie w cieniu, a haslo wbija sie na wstedze
-inline void drawMissionCard(RenderTarget &target, const Font &font, const BoardArt &art, int number, bool moon,
+inline void drawMissionCard(RenderTarget &target, const Font &font, const BoardArt &art, int number, Place where,
                             const string &place, const string &russian, const string &english, float t)
 {
     Camera camera(target, W / 2, H / 2, 1.06f + t * 0.012f, t, t < 0.3f ? 7 : 1.2f);
-    moon ? drawMoon(target, art, 30, t) : drawCosmos(target, art, 30, t);
+    drawPlace(target, art, where, 30, t, t * 60);
     const Color shadow(8, 8, 16);
-    if (moon)
+    if (where == MOON)
         art.king.draw(target, W * 0.74f - t * 9, 372, 0.52f, shadow);
-    else
+    else if (where == ORBIT)
         art.saucer.draw(target, W * 0.62f - t * 12, 105, 0.6f, shadow);
+    else
+        drawHeart(target, art.core, art.motor, W * 0.8f - t * 9, 400, t * 9, 140, 5, 1.1f, shadow);
 
     const float slide = -(W + 100) * (1 - easeOut(t / 0.18f)), edge = W * 0.6f;
     drawPolygon(target, {{slide - 60, 196}, {slide + edge + 10, 150}, {slide + edge - 34, 440}, {slide - 60, 474}}, INK);
@@ -144,8 +218,10 @@ inline void drawMissionCard(RenderTarget &target, const Font &font, const BoardA
     drawLabel(target, font, "МИССИЯ " + to_string(number), 38, slide + 100, 206, GOLD);
     if (t > 0.35f)
     {
-        drawLabel(target, font, place, 128, 94 + 6, 252 + 6, INK);
-        drawLabel(target, font, place, 128, 94, 252, CREAM);
+        const int size = min(128.f, W * 0.083f); // na waskiej planszy wstega jest krotsza
+        const float top = 252 + (128 - size) * 0.6f;
+        drawLabel(target, font, place, size, 94 + 6, top + 6, INK);
+        drawLabel(target, font, place, size, 94, top, CREAM);
     }
     if (t > 0.8f)
     {
@@ -172,8 +248,9 @@ inline void drawWave(RenderTarget &target, const Font &font, int wave, int waves
 
 inline void drawBossHealth(RenderTarget &target, const Font &font, const string &name, float part)
 {
+    const bool tight = utf8(name).getSize() > 11; // dluga nazwa weszlaby na pasek
     drawCorner(target, 500);
-    drawLabel(target, font, name, 22, W - 462, 12, RED);
+    drawLabel(target, font, name, tight ? 19 : 22, W - 462, tight ? 14 : 12, RED);
     drawPolygon(target, {{W - 262, 12}, {W - 22, 12}, {W - 22, 40}, {W - 262, 40}}, INK);
     drawPolygon(target, {{W - 258, 16}, {W - 258 + 232 * part, 16}, {W - 258 + 232 * part, 36}, {W - 258, 36}}, RED);
     for (int i = 1; i < 3; i++) // granice aktow

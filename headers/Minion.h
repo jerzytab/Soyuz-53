@@ -10,8 +10,8 @@
 using namespace std;
 using namespace sf;
 
-enum MinionKind { SCOUT, HUNTER, MINE, KNIGHT, HEAD, BUNKER };
-const int MINION_KINDS = 6;
+enum MinionKind { SCOUT, HUNTER, MINE, KNIGHT, HEAD, BUNKER, MOTOR, PROPELLER, EYE };
+const int MINION_KINDS = 9;
 
 struct MinionType
 {
@@ -26,6 +26,10 @@ const MinionType MINION_TYPES[MINION_KINDS] = {
     {128, 34, 3, 40}, // rycerz: skacze w strone gracza
     {82, 32, 2, 30},  // glowa cara: krazy wysoko i zrzuca pociski
     {112, 36, 4, 50}, // bunkier: wyrasta z gruntu i strzela w gore
+    // Tylko we wnetrzu statku obcych:
+    {128, 36, 3, 40}, // silnik: celuje w gracza i taranuje w poziomie
+    {88, 36, 3, 40},  // smiglo: odbija sie miedzy podloga a sufitem
+    {104, 36, 4, 50}, // oko: wysuwa sie z sufitu i strzela seriami
 };
 
 class minion: public Entity
@@ -130,6 +134,47 @@ class minion: public Entity
        aim = atan2(toY, toX);
        warned = clock > 135;
      }
+     if (kind == MOTOR)
+     {
+       if (++clock > 200)
+         clock = 1;
+       if (clock == 1)
+         side = toX > 0 ? 1 : -1;
+       if (clock < AIMED)
+       {
+         dx = side * 1.2f;
+         dy = max(-2.2f, min(2.2f, toY * 0.03f));
+       }
+       else if (clock < AIMED + 50)
+       {
+         dx = side * 11;
+         dy = 0;
+       }
+       else
+         dx *= 0.94f;
+       y = max(CEILING + 45, min(GROUND - 45, y));
+       angle = -90 + (clock >= AIMED - 35 && clock < AIMED ? sin(age * 1.1f) * 3 : 0); // drzy przed szarza
+       warned = clock >= AIMED - 35 && clock < AIMED;
+       turnTo(side);
+     }
+     if (kind == PROPELLER)
+     {
+       if (dy == 0)
+         dy = rand() % 2 ? 3.2f : -3.2f;
+       if (y > GROUND - R) dy = -fabs(dy);
+       if (y < CEILING + R) dy = fabs(dy);
+       dx = side * 2.4f;
+       angle += 13;
+     }
+     if (kind == EYE)
+     {
+       dx = dy = 0;
+       y = min(CEILING + 34, y + 1.5f);
+       int now = age % 180;
+       fires = y >= CEILING + 34 && now <= 24 && now % 12 == 0;
+       aim = atan2(toY, toX) + (now / 12 - 1) * 0.2f;
+       warned = now > 145;
+     }
      x += dx;
      y += dy;
 
@@ -145,9 +190,10 @@ class minion: public Entity
 
    private:
    static const int FUSE = 50;
+   static const int AIMED = 100; // tyle klatek celuje silnik
    const Entity *target;
    float lane, side, scale;
-   int age, flash = 0, fuse = 0, rest = 20;
+   int age, flash = 0, fuse = 0, rest = 20, clock = 0;
    bool warned = false;
 
    // Wycinki patrza w lewo; direction 1 to w prawo
@@ -174,6 +220,6 @@ class bolt: public Entity
      x += dx;
      y += dy;
      angle += 5;
-     if (x>W+20 || x<-20 || y>H+20 || y<-20 || (GROUND>0 && y>GROUND)) life=0;
+     if (x>W+20 || x<-20 || y>H+20 || y<-20 || (GROUND>0 && (y>GROUND || y<CEILING))) life=0;
    }
 };
