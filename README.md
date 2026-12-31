@@ -19,6 +19,8 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 - Then the alien ship from 1953 arrives. The fight has three acts with different attacks: aimed beams, volleys, ramming, called helpers, rings of bullets and a beam that sweeps the whole board. Red areas and glowing lights warn you before each blow. In the last act the ship shows its face. Shoot it down for 500 extra points.
 - The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting the alien ship 35%. At 0% the game is over.
 - The crew repairs 25% after each wave, and the whole hull before the last fight.
+- Dodge with a short dash. Nothing can hurt the ship during it, and the ring around the ship shows when the next one is ready.
+- Accurate shots charge the Katyusha. A full charge launches 12 homing rockets and sweeps enemy bullets off the board.
 - Mission control (ЦУП) reports on the radio when you do well, and when you do not.
 - Songs from the era play one after another in random order. The boss fight has its own: *The Sacred War*.
 - The 10 best scores are kept in `leaderboard_score.txt` next to the game.
@@ -54,6 +56,8 @@ Options are saved in `settings.txt` next to the game.
 | W | | Fly forward |
 | A / D | | Turn left / right |
 | Left mouse button | | Shoot |
+| Space | | Dodge forward, or sideways with A / D |
+| E, right mouse button | | Katyusha salvo, when charged |
 | Esc | Back from the leaderboard and options | Skip the intro, pause |
 | P | | Pause |
 

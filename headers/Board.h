@@ -34,12 +34,12 @@ inline void drawCosmos(RenderTarget &target, const BoardArt &art, float margin, 
 }
 
 // Plomien z dyszy rakiety; angle jak w Entity
-inline void drawFlame(RenderTarget &target, float x, float y, float angle)
+inline void drawFlame(RenderTarget &target, float x, float y, float angle, float size = 1)
 {
     Transform place;
-    place.translate(x, y).rotate(angle);
+    place.translate(x, y).rotate(angle).scale(size, size);
     Vector2f nozzle = place.transformPoint(-42, 0);
-    drawGlow(target, nozzle.x, nozzle.y, 46, Color(170, 95, 35));
+    drawGlow(target, nozzle.x, nozzle.y, 46 * size, Color(170, 95, 35));
     float tail = 34 + rand() % 18;
     for (float scale : {1.f, 0.6f})
         drawPolygon(target, {place.transformPoint(-38, -6 * scale),
@@ -65,6 +65,52 @@ inline void drawHud(RenderTarget &target, const Font &font, int score, int hull,
         target.draw(cell);
     }
     drawLabel(target, font, to_string(hull) + "%", 22, 542, 12, danger ? RED : INK);
+}
+
+// Ladunek «Катюши» pod stanem kadluba; charge 0-1
+inline void drawCharge(RenderTarget &target, const Font &font, float charge, float t)
+{
+    const bool ready = charge >= 1;
+    const bool blink = ready && fmod(t, 0.6f) < 0.3f;
+    drawPolygon(target, {{0, 70}, {346, 68}, {330, 110}, {0, 114}}, INK);
+    drawPolygon(target, {{0, 70}, {336, 68}, {322, 104}, {0, 108}}, blink ? GOLD : CREAM);
+    drawLabel(target, font, "«КАТЮША»", 18, 14, 77, ready ? DARK_RED : INK);
+    if (ready)
+        drawLabel(target, font, "E - ОГОНЬ!", 18, 150, 77, DARK_RED);
+    else
+        for (int i = 0; i < 10; i++)
+            drawStar(target, 160 + i * 16, 89, 9, charge * 10 >= i + 1 ? RED : Color(170, 152, 112));
+}
+
+// Luk wokol statku pokazuje, ile brakuje do nastepnego uniku; part 0-1
+inline void drawDashRing(RenderTarget &target, float x, float y, float part)
+{
+    VertexArray arc(TriangleStrip);
+    const int steps = 40 * part;
+    for (int i = 0; i <= steps; i++)
+    {
+        float a = (i / 40.f - 0.25f) * 6.2831853f;
+        for (float r : {52.f, 57.f})
+            arc.append(Vertex(Vector2f(x + cos(a) * r, y + sin(a) * r), Color(GOLD.r, GOLD.g, GOLD.b, 170)));
+    }
+    target.draw(arc);
+}
+
+// Haslo przed salwa: wstega przecina plansze, gdy gra stoi; t 0-1
+inline void drawSalvoTitle(RenderTarget &target, const Font &font, float t)
+{
+    const float slide = (1 - easeOut(t / 0.3f)) * (W + 100), y = 400;
+    drawPolygon(target, {{-20, -20}, {W + 20, -20}, {W + 20, H + 20}, {-20, H + 20}}, Color(INK.r, INK.g, INK.b, 120));
+    drawPolygon(target, {{-40 - slide, y - 62}, {W + 40 - slide, y - 112}, {W + 40 - slide, y + 72}, {-40 - slide, y + 122}}, INK);
+    drawPolygon(target, {{-40 - slide, y - 54}, {W + 40 - slide, y - 104}, {W + 40 - slide, y + 64}, {-40 - slide, y + 114}}, RED);
+    for (float edge : {-48.f, 94.f})
+        drawPolygon(target, {{-40 - slide, y + edge}, {W + 40 - slide, y + edge - 50}, {W + 40 - slide, y + edge - 36}, {-40 - slide, y + edge + 14}}, GOLD);
+    const float drift = slide + t * 40;
+    drawLabel(target, font, "КАТЮША!", 96, W / 2 + drift + 5, y - 56, INK, 0.5);
+    drawLabel(target, font, "КАТЮША!", 96, W / 2 + drift, y - 61, CREAM, 0.5);
+    for (int side : {-1, 1})
+        for (int i = 0; i < 2; i++)
+            drawStar(target, W / 2 + drift + side * (360 + i * 100), y + 5 - side * 8, 34 - i * 8, GOLD);
 }
 
 // Pasek w prawym gornym rogu, lustrzany do drawHud
@@ -111,6 +157,8 @@ inline void drawPause(RenderTarget &target, const Font &font, int selected)
         drawLabel(target, font, items[i][0], 34, W / 2 + 14, y + 6, i == selected ? DARK_RED : INK, 0.5);
         drawLabel(target, font, items[i][1], 16, W / 2 + 14, y + 52, i == selected ? INK : DARK_RED, 0.5);
     }
+    drawLabel(target, font, "W A D - ПОЛЁТ     МЫШЬ - ОГОНЬ     ПРОБЕЛ - УКЛОНЕНИЕ     E - «КАТЮША»", 20, W / 2, 690, CREAM, 0.5);
+    drawLabel(target, font, "Fly     Shoot     Space: dodge (with A / D: sideways)     E: Katyusha salvo", 15, W / 2, 724, SAND, 0.5);
 }
 
 // Dym z wraku. Klebow przybywa od chwili upadku

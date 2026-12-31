@@ -38,8 +38,8 @@ inline float fade(float t, float length, float edge = 0.008f)
 struct Sounds
 {
     SoundBuffer sputnikBuffer, alarmBuffer, radioBuffer, keyBuffer, countBuffer, launchBuffer,
-        hitBuffer, saucerBuffer, projectorBuffer, bellBuffer, fanfareBuffer;
-    Sound sputnik, alarm, radio, key, count, launch, hit, saucer, projector, bell, fanfare;
+        hitBuffer, saucerBuffer, projectorBuffer, bellBuffer, fanfareBuffer, dashBuffer, salvoBuffer;
+    Sound sputnik, alarm, radio, key, count, launch, hit, saucer, projector, bell, fanfare, dash, salvo;
     Jukebox music; // ma wlasna glosnosc
 
     Sounds()
@@ -120,6 +120,27 @@ struct Sounds
             return sum * 0.17f;
         });
 
+        float wind = 0;
+        fillBuffer(dashBuffer, 0.35f, [&](float t) // swist uniku
+        {
+            wind += (noise() - wind) * (0.08f + 0.5f * exp(-t * 9));
+            return wind * 1.3f * fade(t, 0.35f, 0.03f);
+        });
+        // Wycie «Катюши»: rakiety startuja jedna po drugiej, kazda z opadajacym tonem
+        fillBuffer(salvoBuffer, 2.2f, [&](float t)
+        {
+            float sum = 0;
+            for (int i = 0; i < 10; i++)
+            {
+                float at = t - i * 0.09f;
+                if (at < 0 || at > 1.2f)
+                    continue;
+                float pitch = 520 + i % 3 * 70, sweep = pitch * at + 160 * sin(at * 2.6f) / 2.6f; // calka z opadajacej czestotliwosci
+                sum += (tone(sweep, 1) + tone(sweep, 2.01f) * 0.4f + noise() * 0.5f) * exp(-at * 2.2f) * fade(at, 1.2f, 0.04f);
+            }
+            return sum * 0.17f;
+        });
+
         attach(sputnik, sputnikBuffer, 18, true);
         attach(alarm, alarmBuffer, 22);
         attach(radio, radioBuffer, 40);
@@ -130,6 +151,8 @@ struct Sounds
         attach(saucer, saucerBuffer, 28);
         attach(bell, bellBuffer, 80);
         attach(fanfare, fanfareBuffer, 70);
+        attach(dash, dashBuffer, 60);
+        attach(salvo, salvoBuffer, 75);
         attach(projector, projectorBuffer, 9, true);
     }
 

@@ -65,6 +65,14 @@ class Explosions
      }
    }
 
+   // Iskra ciagnaca sie za rakieta
+   void spark(float x, float y)
+   {
+     Vector2f speed(randomBetween(-0.7f, 0.7f), randomBetween(-0.7f, 0.7f));
+     particles.push_back({Vector2f(x, y), speed, randomBetween(0, 360), randomBetween(-8, 8), randomBetween(4, 9), 0,
+                          int(randomBetween(14, 30)), true, rand() % 3 ? GOLD : SAND});
+   }
+
    void update()
    {
      for (Burst &b : bursts)
