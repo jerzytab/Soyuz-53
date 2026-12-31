@@ -30,6 +30,7 @@ const int SONG_COUNT = 6;
 const int BOSS_SONG = 0; // finalowy boss
 const int MOON_SONG = 3; // boss Ksiezyca
 const int ORBIT_SONG = 2; // statek obcych
+const int ENDING_SONG = 5; // zakonczenie: marsz, ktorym witano wracajacych z frontu
 const int FIRST_SONG = 1; // gra po wlaczeniu gry
 
 // Music potrafi tylko sciszac, a ciche nagrania trzeba podglosnic

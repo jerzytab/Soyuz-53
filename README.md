@@ -22,6 +22,7 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 - Then the alien ship from 1953 arrives. The fight has three acts with different attacks: aimed beams, volleys, ramming, called helpers, rings of bullets and a beam that sweeps the whole board. Red areas and glowing lights warn you before each blow. In the last act the ship shows its face.
 - Shot down is not beaten: you fly inside the saucer. Walls close the board from above and below, engines ram you, propellers bounce off the floor and the ceiling, and eyes on the ceiling fire at you.
 - The last boss is the heart of the ship, a star of five engines. It spins them like a windmill, sends them flying across the board and sweeps it with two beams. In the end its shield cracks and the burning Star of Bethlehem comes out.
+- Beat it and you see how humanity won the war: an animated ending in four scenes made of wartime posters, with a waving banner of victory.
 - Each boss is worth 500 extra points.
 - The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting a boss 35%. At 0% the game is over, but you can try the same mission again. You get back the score and the Katyusha charge you started it with.
 - Every mission has its own animated story before it. Each one plays once per launch, Enter jumps to the next scene and Esc skips the rest.
@@ -43,6 +44,10 @@ Captions are in Russian with English subtitles.
 | --- | --- |
 | ![The mask and its fleet of saucers](docs/story-orbit.jpg) | ![Engines fly together into a star](docs/story-ship.jpg) |
 
+| Ending: the front | Ending: the banner |
+| --- | --- |
+| ![Tanks and bombers go to the front](docs/ending-front.jpg) | ![A soldier raises the banner over the fallen saucer](docs/ending-banner.jpg) |
+
 | Inside the alien ship | Heart of the Star |
 | --- | --- |
 | ![An engine, a propeller and an eye attack inside the ship](docs/ship.jpg) | ![The burning star fires two beams](docs/ship-boss.jpg) |
@@ -61,7 +66,7 @@ Captions are in Russian with English subtitles.
 | --- | --- |
 | Music, sound effects | 0-100% |
 | Difficulty | Easy, normal or hard: fewer or more asteroids, and weaker or stronger bosses |
-| Intro | Show the stories before the missions, or go straight to the game |
+| Intro | Show the stories before the missions and the ending, or go straight to the game |
 | Screen shake | On or off |
 
 Options are saved in `settings.txt` next to the game.
@@ -112,10 +117,12 @@ Recordings from Wikimedia Commons, which marks them as public domain:
 
 ## Posters
 
-The intro and the gameplay graphics are collages cut from scans of real posters. Wikimedia Commons marks all three as public domain:
+The stories, the ending and the gameplay graphics are collages cut from scans of real posters. Wikimedia Commons marks all five as public domain:
 
 - D. Moor, [*Рождество*](https://commons.wikimedia.org/wiki/File:1921._Рождество.jpg) (Christmas), 1921
 - [*Добролёт*](https://commons.wikimedia.org/wiki/File:Добролёт._Аэрофотосъёмка._Съёмка_с_самолёта_ускоряет_землеустройство.jpg), aerial photography poster, 1925
 - G. Klucis, [*Молодёжь, на самолёты*](https://commons.wikimedia.org/wiki/File:Klucis,_Молодёж,_-_на_самолеты.jpg) (Youth, to the planes), 1934
+- El Lissitzky, [*Всё для фронта! Всё для победы!*](https://commons.wikimedia.org/wiki/File:Everything_for_the_Front,_USSR_WWII_propaganda_poster.jpg) (Everything for the front! Everything for victory!), 1941
+- N. Avvakumov, [*Смерть немецко-фашистским захватчикам!*](https://commons.wikimedia.org/wiki/File:1945._Смерть_немецко-фашистским_захватчикам!.jpg) (Death to the German fascist invaders!), 1945
 
 The countdown, the ship, the Earth and the satellite in the game and the menu come from the rocket poster (`images/backgroundMainMenu.jpg`).

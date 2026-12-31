@@ -32,6 +32,7 @@
 #include "Sounds.h"
 #include "StarBoss.h"
 #include "Stories.h"
+#include "Ending.h"
 #include "Victory.h"
 
 using namespace std;
@@ -896,6 +897,19 @@ class Game
    }
 
    // Zapis wyniku i dzwieki zakonczenia; przy wygranej najpierw spada statek obcych
+   // Wynik jest juz zapisany, wiec zamkniecie okna w trakcie niczego nie gubi
+   void playEnding()
+   {
+     if (!settings.story())
+       return;
+     for (Sound *sound : {&sounds.alarm, &sounds.saucer, &sounds.salvo})
+       sound->stop();
+     sounds.music.battle(ENDING_SONG);
+     sounds.projector.play();
+     playStory(window, font, sounds, film, art, ENDING);
+     sounds.projector.stop();
+     sounds.music.calm(6); // cisza dla wybuchu i fanfary
+   }
    void finish()
    {
      if (fighting() && boss->move == Boss::Gone)
@@ -909,6 +923,8 @@ class Game
        if (place > 0)
          savedScore = score;
        ended = true;
+       if (won)
+         playEnding();
        sinceEnd.restart();
      }
      if (!ended)
