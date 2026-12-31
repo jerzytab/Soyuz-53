@@ -3,6 +3,7 @@
 // Dzwieki z epoki liczone w kodzie, bez plikow: Sputnik, radio, alarm, start rakiety
 
 #include <SFML/Audio.hpp>
+#include "Jukebox.h"
 #include "Main.h"
 #include <math.h>
 #include <random>
@@ -39,6 +40,7 @@ struct Sounds
     SoundBuffer sputnikBuffer, alarmBuffer, radioBuffer, keyBuffer, countBuffer, launchBuffer,
         hitBuffer, saucerBuffer, projectorBuffer, bellBuffer, fanfareBuffer;
     Sound sputnik, alarm, radio, key, count, launch, hit, saucer, projector, bell, fanfare;
+    Jukebox music; // ma wlasna glosnosc
 
     Sounds()
     {
@@ -131,7 +133,7 @@ struct Sounds
         attach(projector, projectorBuffer, 9, true);
     }
 
-    // percent: 0-100, wspolna glosnosc wszystkich efektow
+    // percent: 0-100, wspolna glosnosc wszystkich efektow, bez muzyki
     void setVolume(float percent)
     {
         for (auto &sound : loudness)

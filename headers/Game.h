@@ -142,12 +142,14 @@ class Game
          update();
        }
        draw();
+       sounds.music.update();
        window.display();
      }
 
      for (Sound *sound : {&sounds.alarm, &sounds.launch, &sounds.bell, &sounds.saucer, &sounds.fanfare})
        sound->stop();
      sounds.sputnik.play();
+     sounds.music.calm(0);
 
      // Wyjscie w trakcie gry tez zapisuje wynik
      if (!ended)
@@ -212,6 +214,7 @@ class Game
      waveOver = false;
      if (bossHere())
      {
+       sounds.music.battle();
        hull = FULL_HULL; // do ostatniej walki statek leci naprawiony
        dispatch.send("КОРПУС ПОЧИНЕН. ЦЕЛЬ РЯДОМ!", "Hull repaired. The target is close!", true);
        sounds.alarm.play();
@@ -444,6 +447,7 @@ class Game
        shake.hit(ScreenShake::MAX_SHAKE);
        dispatch.send("СВЯЗЬ ПОТЕРЯНА...", "Contact lost...", true);
        sounds.alarm.stop();
+       sounds.music.calm(5);
      }
      else if (hull <= LARGE_DAMAGE)
      {
@@ -570,6 +574,7 @@ class Game
    {
      score += BOSS_BONUS;
      won = true;
+     sounds.music.calm(6); // cisza dla wybuchu i fanfary
      sounds.alarm.stop();
      sounds.saucer.stop();
      dispatch.send("ЦЕЛЬ УНИЧТОЖЕНА! УРА!", "Target destroyed! Hooray!", false, true);
@@ -614,6 +619,8 @@ class Game
      }
      if (paused)
        drawPause(window, font, pauseItem);
+     window.setView(board);
+     sounds.music.draw(window);
      film.drawPrint(window);
    }
 

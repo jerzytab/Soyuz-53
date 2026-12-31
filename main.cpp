@@ -23,7 +23,7 @@ View menuView(Vector2u size)
 }
 
 // Wspolna petla rekordow i opcji; drawContent dostaje szerokosc kartki
-void showScreen(RenderWindow &window, const string &title, const string &subtitle,
+void showScreen(RenderWindow &window, Sounds &sounds, const string &title, const string &subtitle,
                 const function<void(const Font &, float)> &drawContent,
                 const function<void(Keyboard::Key)> &pressKey = nullptr)
 {
@@ -50,20 +50,22 @@ void showScreen(RenderWindow &window, const string &title, const string &subtitl
         }
         drawScreen(window, font, art, title, subtitle, clock.getElapsedTime().asSeconds());
         drawContent(font, sheetWidth(window));
+        sounds.music.update();
+        sounds.music.draw(window);
         film.drawPrint(window);
         window.display();
     }
 }
 
-void showLeaderboard(RenderWindow &window)
+void showLeaderboard(RenderWindow &window, Sounds &sounds)
 {
     const vector<ScoreEntry> scores = loadScores();
-    showScreen(window, "РЕКОРДЫ", "LEADERBOARD",
+    showScreen(window, sounds, "РЕКОРДЫ", "LEADERBOARD",
                [&](const Font &font, float width) { drawLeaderboard(window, font, scores, width); });
 }
 
 // Zmiany slychac od razu, zapis przy wyjsciu z ekranu
-void showSettings(RenderWindow &window, Settings &settings, Sounds &sounds, Music &music)
+void showSettings(RenderWindow &window, Settings &settings, Sounds &sounds)
 {
     int selected = 0;
     auto pressKey = [&](Keyboard::Key key)
@@ -77,12 +79,12 @@ void showSettings(RenderWindow &window, Settings &settings, Sounds &sounds, Musi
         }
         else if (direction != 0 && settings.change(selected, direction))
         {
-            music.setVolume(settings.music());
+            sounds.music.setVolume(settings.music());
             sounds.setVolume(settings.sounds());
             (Settings::isVolume(selected) ? sounds.count : sounds.key).play();
         }
     };
-    showScreen(window, "НАСТРОЙКИ", "OPTIONS",
+    showScreen(window, sounds, "НАСТРОЙКИ", "OPTIONS",
                [&](const Font &font, float width) { drawSettings(window, font, settings, selected, width); }, pressKey);
     settings.save();
 }
@@ -107,16 +109,9 @@ int main()
     Settings settings;
     settings.load();
 
-    Music music;
-    music.setVolume(settings.music());
-    if (music.openFromFile("music/music0.ogg"))
-    {
-        music.setLoop(true);
-        music.play();
-    }
-
     Sounds sounds;
     sounds.setVolume(settings.sounds());
+    sounds.music.setVolume(settings.music());
     sounds.sputnik.play();
 
     while (window.isOpen())
@@ -140,14 +135,17 @@ int main()
                     Game(window, sounds, settings).run();
                     window.setView(screen);
                     break;
-                case 1: showLeaderboard(window); break;
-                case 2: showSettings(window, settings, sounds, music); break;
+                case 1: showLeaderboard(window, sounds); break;
+                case 2: showSettings(window, settings, sounds); break;
                 case 3: window.close(); break;
                 }
             }
         }
 
         menu.draw(window);
+        window.setView(screen);
+        sounds.music.update();
+        sounds.music.draw(window);
         window.display();
     }
     return 0;

@@ -20,6 +20,7 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 - The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting the alien ship 35%. At 0% the game is over.
 - The crew repairs 25% after each wave, and the whole hull before the last fight.
 - Mission control (ЦУП) reports on the radio when you do well, and when you do not.
+- Songs from the era play one after another in random order. The boss fight has its own: *The Sacred War*.
 - The 10 best scores are kept in `leaderboard_score.txt` next to the game.
 
 Captions are in Russian with English subtitles.
@@ -72,6 +73,18 @@ SFML 2.6.2 is downloaded and built automatically the first time. The game ends u
 The original version of the game:
 
 ![The original version of the game](images/Sojuz%2053.gif)
+
+## Music
+
+Recordings from Wikimedia Commons, which marks them as public domain:
+
+- [*Священная война*](https://commons.wikimedia.org/wiki/File:The_Sacred_War.ogg) (The Sacred War), 1941 song by A. Alexandrov and V. Lebedev-Kumach, performers not named
+- [*Марш энтузиастов*](https://commons.wikimedia.org/wiki/File:Марш_энтузиастов.ogg) (March of the Enthusiasts) by I. Dunayevsky and A. D'Aktil, performers not named
+- [*Варшавянка*](https://commons.wikimedia.org/wiki/File:Варшавянка,_Русский_хор_%22Волга%22,_акк._оркестр,_Columbia,_1928-08.ogg) (Whirlwinds of Danger), Volga Russian choir, 1928
+- [*Жить стало лучше*](https://commons.wikimedia.org/wiki/File:Zhit_stalo_luchche.ogg) (Life Has Become Better), Red Army Ensemble, 1936
+- [*Прощание славянки*](https://commons.wikimedia.org/wiki/File:Farewell_of_Slavianka_%28USCGB%29.ogg) (Farewell of Slavianka) by V. Agapkin, United States Coast Guard Band, 2006
+
+`music0.ogg` comes from the original version of the game.
 
 ## Posters
 

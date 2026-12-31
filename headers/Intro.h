@@ -324,6 +324,7 @@ inline bool playStory(RenderWindow &window, const Font &font, Sounds &sounds, co
                 drawCaption(window, font, plate, text.substring(0, typed));
             }
             film.draw(window, now);
+            sounds.music.update();
             window.display();
         }
     }
@@ -348,6 +349,7 @@ inline void playCountdown(RenderWindow &window, const Font &font, Sounds &sounds
         window.clear(INK);
         drawCountdown(window, font, orbit, rocket, t);
         film.draw(window, t);
+        sounds.music.update();
         window.display();
     }
 }
