@@ -1,11 +1,6 @@
 #pragma once
 
 #include "SFML/Graphics.hpp"
-#include "Main.h"
-#include <time.h>
-#include <list>
-#include <math.h>
-#include <iostream>
 
 using namespace std;
 using namespace sf;
@@ -13,37 +8,17 @@ using namespace sf;
 class Animation
 {
    public:
-   float Frame, speed;
    Sprite sprite;
-   std::vector<IntRect> frames;
 
    Animation(){}
 
-   Animation (Texture &t, int x, int y, int w, int h, int count, float Speed)
+   // size: dluzszy bok na planszy w pikselach. Srodek obrazka jest srodkiem obiektu, tak jak w kolizjach
+   Animation(Texture &t, float size)
    {
-     Frame = 0;
-     speed = Speed;
-
-     for (int i=0;i<count;i++)
-      frames.push_back( IntRect(x+i*w, y, w, h)  );
-
      sprite.setTexture(t);
-     sprite.setOrigin(w/2,h/2);
-     //sprite.setTextureRect(frames[0]);
-   }
-
-
-   void update()
-   {
-     Frame += speed;
-     int n = frames.size();
-     if (Frame >= n) Frame -= n;
-     if (n>0) sprite.setTextureRect( frames[int(Frame)] );
-   }
-
-   bool isEnd()
-   {
-     return Frame+speed>=frames.size();
+     sprite.setOrigin(t.getSize().x/2.f, t.getSize().y/2.f);
+     float scale = size / max(t.getSize().x, t.getSize().y);
+     sprite.setScale(scale, scale);
    }
 
 };

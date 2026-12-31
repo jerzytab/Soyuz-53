@@ -14,7 +14,7 @@ using namespace sf;
 class player: public Entity
 {
    public:
-   bool thrust;
+   bool thrust = false;
 
    player()
    {
