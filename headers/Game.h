@@ -30,6 +30,7 @@
 #include "Progress.h"
 #include "Settings.h"
 #include "Sounds.h"
+#include "Newspaper.h"
 #include "StarBoss.h"
 #include "Stories.h"
 #include "Ending.h"
@@ -346,6 +347,8 @@ class Game
    {
      mission = number;
      startScore = score;
+     startTime = now;
+     hits = kills = 0;
      startCharge = charge;
      const Place where = stage().where;
      GROUND = where == MOON ? 690 : where == SHIP ? 722 : 0;
@@ -386,6 +389,7 @@ class Game
      rocketsLeft = overItem = 0;
      score = startScore;
      charge = startCharge;
+     attempts++;
      startMission(mission);
    }
 
@@ -554,6 +558,7 @@ class Game
      m->life = false;
      stopTime(0.05f);
      explosions.add(m->x, m->y, 0.9f, CREAM, RED);
+     kills++;
      addScore(MINION_TYPES[m->kind].points);
    }
 
@@ -630,6 +635,7 @@ class Game
      enemy->life = false;
      explosions.add(enemy->x, enemy->y, 1.2f, ROCK_LIGHT, ROCK_DARK);
      bangLarge.play();
+     kills++;
      addScore(10);
    }
 
@@ -684,6 +690,7 @@ class Game
    {
      rock->life = false;
      explosions.add(rock->x, rock->y, rock->R / LARGE_RADIUS, ROCK_LIGHT, ROCK_DARK);
+     kills++;
      addScore(10);
      if (rock->R == LARGE_RADIUS)
      {
@@ -722,6 +729,7 @@ class Game
    {
      bangLarge.play();
      hull = max(0, hull - percent);
+     hits++;
      shake.hit(percent > SMALL_DAMAGE ? 12 : 6);
      stopTime(lost() ? 0.3f : percent > SMALL_DAMAGE ? 0.12f : 0.07f);
      if (lost())
@@ -897,13 +905,30 @@ class Game
    }
 
    // Zapis wyniku i dzwieki zakonczenia; przy wygranej najpierw spada statek obcych
-   // Wynik jest juz zapisany, wiec zamkniecie okna w trakcie niczego nie gubi
-   void playEnding()
+   void readNewspaper()
    {
      if (!settings.story())
        return;
      for (Sound *sound : {&sounds.alarm, &sounds.saucer, &sounds.salvo})
        sound->stop();
+     MissionReport report;
+     report.mission = mission;
+     report.score = score - startScore;
+     report.total = score;
+     report.hull = hull;
+     report.hits = hits;
+     report.kills = kills;
+     report.attempts = attempts;
+     report.seconds = now - startTime;
+     showNewspaper(window, font, sounds, film, art, report);
+   }
+
+   // Wynik jest juz zapisany, wiec zamkniecie okna w trakcie niczego nie gubi
+   void playEnding()
+   {
+     if (!settings.story())
+       return;
+     readNewspaper();
      sounds.music.battle(ENDING_SONG);
      sounds.projector.play();
      playStory(window, font, sounds, film, art, ENDING);
@@ -914,7 +939,9 @@ class Game
    {
      if (fighting() && boss->move == Boss::Gone)
      {
+       readNewspaper();
        playIntro(window, font, sounds, film, art, mission + 1, settings.story());
+       attempts = 1;
        startMission(mission + 1);
      }
      if (!ended && (lost() || boss->move == Boss::Gone))
@@ -1047,6 +1074,8 @@ class Game
    float freeze = 0, slow = 0; // ile jeszcze sekund gra stoi, a potem zwalnia
    int slowFrame = 0;
    bool titleShown = false, hinted = false;
+   int hits = 0, kills = 0, attempts = 1; // do gazety po misji
+   float startTime = 0;
    int mission = 0, startScore = 0, startCharge = 0; // stan z poczatku misji, do powtorki
    float way = 0, flight = 0; // droga i predkosc lotu w glab statku obcych
    int savedScore = 0; // najlepszy wynik tej gry, ktory juz jest w tablicy

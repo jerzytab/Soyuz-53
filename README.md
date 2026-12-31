@@ -25,6 +25,7 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 - Beat it and you see how humanity won the war: an animated ending in four scenes made of wartime posters, with a waving banner of victory.
 - Each boss is worth 500 extra points.
 - The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting a boss 35%. At 0% the game is over, but you can try the same mission again. You get back the score and the Katyusha charge you started it with.
+- After each won mission the front page of *Pravda* spins onto the screen, with your score and a photo of the battle. The headline, the article and the stamp depend on how well you did.
 - Every mission has its own animated story before it. Each one plays once per launch, Enter jumps to the next scene and Esc skips the rest.
 - Play opens the mission list. At first only the Moon is open. Beating a boss unlocks the next mission for good.
 - The crew repairs 25% after each wave, and the whole hull before each boss and each mission.
@@ -43,6 +44,10 @@ Captions are in Russian with English subtitles.
 | Story of mission 2 | Story of mission 3 |
 | --- | --- |
 | ![The mask and its fleet of saucers](docs/story-orbit.jpg) | ![Engines fly together into a star](docs/story-ship.jpg) |
+
+| Pravda after a mission |
+| --- |
+| ![The front page of Pravda: the saucer is down](docs/newspaper.jpg) |
 
 | Ending: the front | Ending: the banner |
 | --- | --- |
@@ -66,7 +71,7 @@ Captions are in Russian with English subtitles.
 | --- | --- |
 | Music, sound effects | 0-100% |
 | Difficulty | Easy, normal or hard: fewer or more asteroids, and weaker or stronger bosses |
-| Intro | Show the stories before the missions and the ending, or go straight to the game |
+| Intro | Show the stories, the newspaper and the ending, or go straight to the game |
 | Screen shake | On or off |
 
 Options are saved in `settings.txt` next to the game.
