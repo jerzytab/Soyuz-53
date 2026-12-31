@@ -24,17 +24,18 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 - The last boss is the heart of the ship, a star of five engines. It spins them like a windmill, sends them flying across the board and sweeps it with two beams. Its fight has four acts: the engines glow red-hot, the shield cracks and the burning Star of Bethlehem comes out, and at last the star shows its own face, turns three beams and flies across the board like a comet.
 - Beat it and you see how humanity won the war: an animated ending in four scenes made of wartime posters, with a waving banner of victory.
 - Each boss is worth 500 extra points.
-- The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting a boss 35%. At 0% the game is over, but you can try the same mission again. You get back the score and the super attack charge you started it with.
+- The ship starts with 100% hull. On normal difficulty a large asteroid or hitting a boss takes 38%, a small asteroid, a helper or the beam 28%, and a bullet 23%, so three to five mistakes end the flight. At 0% the game is over, but you can try again: if a boss shot you down, you go straight back to it, with the score and the super attack charge you had at the start of the fight. Otherwise the mission starts over.
 - After each won mission the front page of *Pravda* spins onto the screen, with your score and a photo of the battle. The headline, the article and the stamp depend on how well you did.
 - Every mission has its own animated story before it. Each one plays once per launch, Enter jumps to the next scene and Esc skips the rest.
 - Play opens the mission list, and then the choice of a commander. At first only the Moon is open. Beating a boss unlocks the next mission for good.
-- The crew repairs 25% after each wave and after each act of a boss, and the whole hull before each boss and each mission.
+- Normal is meant to be hard: bosses hardly rest, and they fire at you in the middle of their other attacks. Green light shows where the next shot comes from. Easy is calmer, and hard is for those who beat normal.
+- On normal the crew repairs 15% after each wave and 10% after each act of a boss. On easy it is 25% each time, and on hard nothing. The whole hull is repaired before each boss and each mission.
 - Dodge with a short dash. Nothing can hurt the ship during it, and the ring around the ship shows when the next one is ready.
 - After the mission you choose a commander. Each one has a different shot, ship and super attack, which accurate shots charge. The stronger the shot, the shorter its range:
 
 | Commander | Shot | Ship | Super attack |
 | --- | --- | --- | --- |
-| **СОКОЛ** (Falcon) | Red wedge: medium power, medium range | No weak spots | *Katyusha*: 12 homing rockets |
+| **СОКОЛ** (Falcon) | Red wedge: medium power, medium range | No weak spots, takes 15% less damage | *Katyusha*: 12 homing rockets |
 | **МОЛНИЯ** (Lightning) | Swarm of planes: rapid and weak, crosses the whole board | Dodges twice as often and rams enemies with the dodge, takes 25% more damage | *Afterburner*: everything else slows down for 4 seconds |
 | **БРОНЯ** (Armour) | Heavy shell: the strongest, goes through enemies, shortest range | Takes a third less damage, but is slow | *Shield*: sends bullets back at the enemy for 5 seconds |
 | **ИСКРА** (Spark) | Fan of three flames: strong, short range | Takes 20% less damage, because it has to get close | *Sputnik*: two satellites fire for 8 seconds |
@@ -98,7 +99,7 @@ Captions are in Russian with English subtitles.
 | Option | Values |
 | --- | --- |
 | Music, sound effects | 0-100% |
-| Difficulty | Easy, normal or hard: fewer or more asteroids, and weaker or stronger bosses |
+| Difficulty | Easy, normal or hard: how many enemies there are, how fast they and their bullets fly, how much a hit takes, what the crew repairs, and how strong and restless the bosses are |
 | Intro | Show the stories, the newspaper and the ending, or go straight to the game |
 | Screen shake | On or off |
 

@@ -18,10 +18,27 @@ const char *const DIFFICULTY_NAMES[3][2] = {
     {"ОБЫЧНАЯ", "Normal"},
     {"ТРУДНАЯ", "Hard"},
 };
-const float DIFFICULTY_ASTEROIDS[3] = {0.6f, 1, 1.4f}; // mnoznik liczby asteroid
-const int BOSS_STRENGTH[3] = {125, 220, 290};              // tyle trafien wytrzymuje statek obcych
-const int MOON_BOSS_STRENGTH[3] = {75, 110, 135};          // a tyle boss Ksiezyca
-const int HEART_BOSS_STRENGTH[3] = {175, 320, 420};        // i finalowy boss
+
+// Wszystko, co zmienia poziom trudnosci
+struct Challenge
+{
+    float asteroids;        // mnoznik liczby asteroid i mini przeciwnikow
+    float rocks, bolts;     // mnozniki predkosci asteroid i pociskow wroga
+    int maxMinions;         // tylu mini przeciwnikow naraz wysyla fala
+    float minionEvery;      // sekundy miedzy nimi
+    int damage;             // tyle procent wiecej zabiera kazde trafienie
+    int waveRepair, actRepair; // naprawa kadluba po fali i po akcie bossa
+    int moonBoss, starBoss, heartBoss; // tyle trafien wytrzymuja bossowie
+    float rest;             // mnoznik przerw bossa miedzy atakami
+    int warning;            // klatki od zapowiedzi snopu do blysku
+    int moreBolts;          // dodatkowe pociski w wachlarzu i pierscieniu (parzyscie, zeby srodkowy lecial w gracza)
+    int harassEvery;        // co tyle klatek boss dorzuca strzal w trakcie innych atakow; 0: wcale
+};
+const Challenge CHALLENGES[3] = {
+    {0.8f, 1, 1, 2, 5, 5, 25, 25, 90, 150, 210, 1, 60, 0, 0},
+    {1.4f, 1.2f, 1.2f, 3, 3.2f, 13, 15, 10, 130, 230, 320, 0.6f, 48, 2, 120},
+    {1.8f, 1.3f, 1.35f, 4, 2.4f, 18, 0, 0, 160, 280, 390, 0.4f, 42, 2, 95},
+};
 
 const char *const SETTING_NAMES[][2] = {
     {"МУЗЫКА", "Music"},
@@ -39,10 +56,7 @@ struct Settings
 
     int music() const { return values[0]; }
     int sounds() const { return values[1]; }
-    float asteroids() const { return DIFFICULTY_ASTEROIDS[values[2]]; }
-    int bossStrength() const { return BOSS_STRENGTH[values[2]]; }
-    int moonBossStrength() const { return MOON_BOSS_STRENGTH[values[2]]; }
-    int heartBossStrength() const { return HEART_BOSS_STRENGTH[values[2]]; }
+    const Challenge &challenge() const { return CHALLENGES[values[2]]; }
     bool story() const { return values[3]; }
     bool shake() const { return values[4]; }
 

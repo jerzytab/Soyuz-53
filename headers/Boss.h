@@ -6,6 +6,7 @@
 #include "Main.h"
 #include "Board.h"
 #include "Saucer.h"
+#include "Settings.h"
 #include <algorithm>
 #include <math.h>
 #include <stdlib.h>
@@ -47,7 +48,7 @@ class Boss
      const char *russian, *english;
    };
 
-   Boss(int strength, float x, float y, int acts = 3) : acts(acts), health(strength), maxHealth(strength), x(x), y(y) {}
+   Boss(const Challenge &level, int strength, float x, float y, int acts = 3) : acts(acts), level(level), health(strength), maxHealth(strength), x(x), y(y) {}
    virtual ~Boss() {}
 
    // helpers: ilu mini przeciwnikow jest juz na planszy. Zwraca true, gdy zaczyna sie nowy ruch
@@ -71,9 +72,30 @@ class Boss
      return true;
    }
 
+   // Pojedyncze strzaly miedzy pociskami i w trakcie innych atakow; przed strzalem zapala sie blysk
+   void harass(float playerX, float playerY)
+   {
+     if (!level.harassEvery || !vulnerable())
+     {
+       harassClock = 0;
+       return;
+     }
+     if (++harassClock < level.harassEvery)
+       return;
+     harassClock = 0;
+     fan(Order::Bolt, gun(), playerX, playerY, act > 0 ? 3 : 1, 0.2f, 4.2f);
+   }
+
+   void drawHarass(RenderTarget &target) const
+   {
+     const int left = level.harassEvery - harassClock;
+     if (harassClock > 0 && left < HARASS_WARNING)
+       drawGlow(target, gun().x, gun().y, 30 + 2.5f * (HARASS_WARNING - left), Color(70, 200, 80));
+   }
+
    bool vulnerable() const { return alive() && move != Arriving && move != Changing; }
    bool alive() const { return move < Falling; }
-   bool beamOn() const { return (move == Beam || move == Sweep) && timer > BEAM_WARNING; }
+   bool beamOn() const { return (move == Beam || move == Sweep) && timer > level.warning; }
 
    bool beamHits(float px, float py, float radius) const
    {
@@ -89,6 +111,7 @@ class Boss
    }
 
    const int acts;
+   const Challenge &level;
 
    Move move = Arriving;
    int health, maxHealth;
@@ -101,12 +124,13 @@ class Boss
    static constexpr float HALF_TURN = 3.1415927f;
    static constexpr float SWEEP_ANGLE = 1;
    static const int SWEEP_TIME = 150;
-   static const int BEAM_WARNING = 60;
+   static const int HARASS_WARNING = 26;
    static const int LOOK_CHANGE = 60;
    static constexpr float BEAM_LENGTH = 1600;
    static constexpr float BEAM_HALF = 150;
 
    virtual Vector2f muzzle() const = 0; // skad swieci snop
+   virtual Vector2f gun() const { return muzzle(); } // a skad leca pojedyncze strzaly
    virtual int beams() const { return 1; } // rozchodza sie rowno dookola
 
    // Akt, ktorego wyglad teraz rysowac: nowy wychodzi spod wybuchow w polowie przemiany
@@ -144,7 +168,7 @@ class Boss
 
    void turnSweep()
    {
-     if (timer > BEAM_WARNING)
+     if (timer > level.warning)
        aim += sweepSide * 2 * SWEEP_ANGLE / SWEEP_TIME;
    }
 
@@ -158,6 +182,7 @@ class Boss
 
    void ring(Vector2f from, int count, float shift)
    {
+     count += level.moreBolts;
      for (int i = 0; i < count; i++)
        orders.push_back({Order::Bolt, from.x, from.y, (i + shift) * 6.2831853f / count, 3.4f});
    }
@@ -205,7 +230,7 @@ class Boss
    }
 
    Move last = Arriving;
-   int age = 0, timer = 0, flash = 0;
+   int age = 0, timer = 0, flash = 0, harassClock = 0;
    float aim = 0;
    int sweepSide = 1;
 

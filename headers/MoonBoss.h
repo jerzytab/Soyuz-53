@@ -11,7 +11,7 @@ using namespace sf;
 class MoonBoss: public Boss
 {
    public:
-   explicit MoonBoss(int strength) : Boss(strength, W + 230, GROUND - HALF), starX(W + 100), starY(150) {}
+   explicit MoonBoss(const Challenge &level) : Boss(level, level.moonBoss, W + 230, GROUND - HALF), starX(W + 100), starY(150) {}
 
    const char *name() const override { return "ЛУННЫЙ ЦАРЬ"; }
    Words changeWords() const override
@@ -93,6 +93,7 @@ class MoonBoss: public Boss
    static const int CHANGE_TIME = 120;
 
    Vector2f muzzle() const override { return {starX, starY}; }
+   Vector2f gun() const override { return mouth(); }
    Vector2f mouth() const { return {x + facing * 145, y - 50}; }
 
    bool perform(float playerX, float playerY, int helpers)
@@ -105,12 +106,12 @@ class MoonBoss: public Boss
 
      case Resting:
        walk(playerX, 1.5f + act * 0.5f);
-       return timer > 85 - act * 12 && enter(chooseAttack(playerX, playerY, helpers));
+       return timer > (85 - act * 12) * level.rest && enter(chooseAttack(playerX, playerY, helpers));
 
      case Volley: // kazda glowa pluje po kolei
        walk(playerX, 0.6f);
        if (timer == 35 || timer == 60 || timer == 85)
-         fan(Order::Bolt, mouth() + Vector2f(0, (timer - 60) * 1.4f), playerX, playerY, 2 + act, 0.24f, 4.2f);
+         fan(Order::Bolt, mouth() + Vector2f(0, (timer - 60) * 1.4f), playerX, playerY, 2 + act + level.moreBolts / 2, 0.24f, 4.2f);
        return timer > 105 && enter(Resting);
 
      case Stomp:
@@ -125,12 +126,12 @@ class MoonBoss: public Boss
 
      case Beam:
        speed = 0;
-       return timer > BEAM_WARNING + 70 && enter(Resting);
+       return timer > level.warning + 70 && enter(Resting);
 
      case Sweep:
        speed = 0;
        turnSweep();
-       return timer > BEAM_WARNING + SWEEP_TIME && enter(Resting);
+       return timer > level.warning + SWEEP_TIME && enter(Resting);
 
      case Ring:
        speed = 0;

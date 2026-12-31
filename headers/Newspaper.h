@@ -20,7 +20,7 @@ struct MissionReport
     float seconds = 0;
 
     // 0: ani jednego trafienia, 1: dobrze, 2: ledwo
-    int grade() const { return hits == 0 ? 0 : hull <= 35 || attempts > 2 ? 2 : 1; }
+    int grade() const { return hits == 0 ? 0 : hull <= 35 || attempts > 5 ? 2 : 1; }
 };
 
 struct Translated

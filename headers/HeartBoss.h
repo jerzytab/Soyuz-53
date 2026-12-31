@@ -11,7 +11,7 @@ using namespace sf;
 class HeartBoss: public Boss
 {
    public:
-   explicit HeartBoss(int strength) : Boss(strength, W + 320, MIDDLE, 4) {}
+   explicit HeartBoss(const Challenge &level) : Boss(level, level.heartBoss, W + 320, MIDDLE, 4) {}
 
    const char *name() const override { return "СЕРДЦЕ ЗВЕЗДЫ"; }
    Words changeWords() const override
@@ -44,15 +44,15 @@ class HeartBoss: public Boss
        return timer > 160 && enter(Resting);
 
      case Resting:
-       return timer > 68 - act * 10 && enter(chooseAttack(playerX, playerY, helpers));
+       return timer > (68 - act * 10) * level.rest && enter(chooseAttack(playerX, playerY, helpers));
 
      case Beam:
-       return timer > BEAM_WARNING + 65 && enter(Resting);
+       return timer > level.warning + 65 && enter(Resting);
 
      case Sweep: // snopy krecace sie jak wskazowki zegara
-       if (timer > BEAM_WARNING)
+       if (timer > level.warning)
          aim += sweepSide * (act == 3 ? 0.009f : 0.011f);
-       return timer > BEAM_WARNING + 200 && enter(Resting);
+       return timer > level.warning + 200 && enter(Resting);
 
      case Spiral:
        if (timer >= 45 && timer % (act == 2 ? 10 : 12) == 0)

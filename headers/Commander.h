@@ -58,7 +58,7 @@ const Commander COMMANDERS[COMMANDER_COUNT] = {
      {"Надёжный корабль без слабых мест", "A reliable ship with no weak spots"},
      {"12 ракет сами находят цель", "12 homing rockets"},
      {3, 3, 3, 3}, Color(196, 30, 24), 1, IntRect(75, -8, 252, 252),
-     {0.15f, 1, 1, 0, 11, 720, 0, 0.4f, 5, 0, 1}, 1.2f, false, 1, 0.2f, 15,
+     {0.15f, 1, 1, 0, 11, 720, 0, 0.4f, 5, 0, 1}, 1.f, false, 0.85f, 0.2f, 15,
      KATYUSHA, "КАТЮША", {"«КАТЮША» ГОТОВА!", "Katyusha is ready! Press E"}, 0},
     {"МОЛНИЯ", "Lightning",
      {"Рой самолётов: слабый, но летит через весь экран", "Swarm of planes: weak, but crosses the whole board"},

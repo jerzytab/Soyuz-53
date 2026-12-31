@@ -39,9 +39,10 @@
 using namespace std;
 using namespace sf;
 
-const float SHIELD_TIME = 1;    // nietykalnosc na starcie i po zderzeniu
+const float SHIELD_TIME = 1.4f;    // nietykalnosc na starcie i po zderzeniu
+const int CRITICAL_HULL = 40;
 const int FULL_HULL = 100; // stan statku w procentach
-const int LARGE_DAMAGE = 35;
+const int LARGE_DAMAGE = 25;
 const int SMALL_DAMAGE = 15;
 const int PLAYER_RADIUS = 20;
 const int LARGE_RADIUS = 25;
@@ -49,14 +50,11 @@ const int SMALL_RADIUS = 15;
 const int BEAM_DAMAGE = 15;
 const int BOLT_DAMAGE = 10;
 const int MINION_DAMAGE = 15;
-const int WAVE_REPAIR = 25; // tyle kadluba naprawia zaloga po kazdej fali
-const int MAX_MINIONS = 2; // tylu naraz wysyla fala
 const float DASH_SHIELD = 0.3f; // nietykalnosc w trakcie uniku
 const int FULL_CHARGE = 100;    // superatak laduje sie celnymi strzalami
 const int HIT_CHARGE = 4;
 const int BOSS_CHARGE = 2;      // w bossa trudno nie trafic
 const float ROCK_TOUGHNESS = 0.6f; // slabszy pocisk musi trafic duza asteroide dwa razy
-const int ACT_REPAIR = 25;      // a tyle po kazdym akcie bossa
 const int RAM_POWER = 4;        // taran w bossa
 const float NOSE = 40;           // od srodka statku do lufy
 const float POP = 1.4f;          // o tyle dym trafienia jest wiekszy od pocisku
@@ -111,7 +109,6 @@ const Mission MISSIONS[] = {
 };
 const int MISSION_COUNT = 3;
 const float CARD_LENGTH = 5; // sekundy planszy przed misja
-const float MINION_EVERY = 5; // sekundy miedzy mini przeciwnikami
 const int WAVE_SPAWN = 100; // srednio co tyle klatek dolatuje kolejna asteroida z fali
 
 // Widok width x height na srodku ekranu; przy innych proporcjach zostaja pasy po bokach
@@ -148,7 +145,7 @@ class Game
    public:
    Game(RenderWindow &window, Sounds &sounds, const Settings &settings, int commander = 0)
        : window(window), sounds(sounds), settings(settings), commander(commander), who(COMMANDERS[commander]), board(fitView(window.getSize(), W, H)),
-         density(W / MIN_W * settings.asteroids()), dispatch(sounds, now),
+         density(W / MIN_W * settings.challenge().asteroids), dispatch(sounds, now),
          sinceShot(now), sinceHit(now), sinceWave(now), sinceMinion(now), sinceEnd(now), sinceDash(now), sinceSputnik(now)
    {
      window.setView(board);
@@ -369,11 +366,11 @@ class Game
      GRAVITY = where == MOON ? 0.012f : 0;
      clearEnemies();
      if (where == MOON)
-       boss.reset(new MoonBoss(settings.moonBossStrength()));
+       boss.reset(new MoonBoss(settings.challenge()));
      else if (where == ORBIT)
-       boss.reset(new StarBoss(settings.bossStrength()));
+       boss.reset(new StarBoss(settings.challenge()));
      else
-       boss.reset(new HeartBoss(settings.heartBossStrength()));
+       boss.reset(new HeartBoss(settings.challenge()));
      attackEnd = 0;
      bossWounds = 0;
      ship->power = who.thrust;
@@ -389,7 +386,7 @@ class Game
      sounds.hit.play();
    }
 
-   // Ta sama misja od poczatku, z wynikiem i ladunkiem, z jakimi gracz do niej wszedl
+   // Ta sama misja z wynikiem i ladunkiem, z jakimi gracz do niej wszedl. Po smierci w walce z bossem wraca prosto do niego
    void retry()
    {
      for (auto e : entities)
@@ -397,7 +394,8 @@ class Game
          e->life = false;
      ship->angle = 0;
      ship->trail.clear();
-     if (bossHere())
+     const bool atBoss = bossHere();
+     if (atBoss)
        sounds.music.calm(0);
      sounds.bell.stop();
      sounds.saucer.stop();
@@ -407,7 +405,19 @@ class Game
      score = startScore;
      charge = startCharge;
      attempts++;
+     const Checkpoint before = checkpoint;
      startMission(mission);
+     if (!atBoss)
+       return;
+     clearEnemies();
+     explosions = Explosions();
+     card = 0;
+     score = before.score;
+     charge = before.charge;
+     hits = before.hits;
+     kills = before.kills;
+     startTime = now - before.seconds;
+     startWave(WAVE_COUNT);
    }
 
    void startWave(int number)
@@ -417,6 +427,7 @@ class Game
      if (bossHere())
      {
        sounds.music.battle(stage().song);
+       checkpoint = {score, hits, kills, charge, now - startTime};
        hull = FULL_HULL; // do ostatniej walki statek leci naprawiony
        dispatch.send("КОРПУС ПОЧИНЕН. ЦЕЛЬ РЯДОМ!", "Hull repaired. The target is close!", true);
        sounds.alarm.play();
@@ -424,11 +435,11 @@ class Game
      }
      dispatch.send(stage().waves[wave].russian, stage().waves[wave].english, wave > 0, true);
      if (wave > 0)
-       hull = min(FULL_HULL, hull + WAVE_REPAIR);
+       hull = min(FULL_HULL, hull + settings.challenge().waveRepair);
      coming = max(1.f, round(stage().waves[wave].asteroids * density));
      comingMinions.clear();
      for (int kind = 0; kind < MINION_KINDS; kind++)
-       for (int i = round(stage().waves[wave].minions[kind] * settings.asteroids()); i > 0; i--)
+       for (int i = round(stage().waves[wave].minions[kind] * settings.challenge().asteroids); i > 0; i--)
          comingMinions.push_back(MinionKind(kind));
      sinceMinion.restart();
      for (int i = (coming + 1) / 2; i > 0; i--)
@@ -460,7 +471,7 @@ class Game
      Animation rock((stage().where == SHIP ? art.scrap : art.rocks)[rand() % 3].texture, radius * 2.4f);
      asteroid *a = new asteroid();
      a->settings(rock, x, y, rand() % 360, radius);
-     float speed = stage().waves[min(wave, WAVE_COUNT - 1)].speed;
+     float speed = stage().waves[min(wave, WAVE_COUNT - 1)].speed * settings.challenge().rocks;
      a->dx *= speed;
      a->dy *= speed;
      entities.push_back(a);
@@ -801,7 +812,7 @@ class Game
 
    void shoot(float x, float y, float direction, float speed)
    {
-     entities.push_back(new bolt(art.bolt.texture, x, y, direction, speed));
+     entities.push_back(new bolt(art.bolt.texture, x, y, direction, speed * settings.challenge().bolts));
    }
 
    // Strzaly zwiadowcow i wybuchy min
@@ -876,7 +887,7 @@ class Game
    void damage(int percent)
    {
      bangLarge.play();
-     hull = max(0, hull - int(round(percent * who.harm)));
+     hull = max(0, hull - int(round((percent + settings.challenge().damage) * who.harm)));
      hits++;
      shake.hit(percent > SMALL_DAMAGE ? 12 : 6);
      stopTime(lost() ? 0.3f : percent > SMALL_DAMAGE ? 0.12f : 0.07f);
@@ -888,7 +899,7 @@ class Game
        sounds.alarm.stop();
        sounds.music.calm(5);
      }
-     else if (hull <= LARGE_DAMAGE)
+     else if (hull <= CRITICAL_HULL)
      {
        dispatch.send("КРИТИЧЕСКОЕ ПОВРЕЖДЕНИЕ!", "Critical damage!", true);
        sounds.alarm.play();
@@ -906,7 +917,7 @@ class Game
        hinted = true;
      }
      int left = count("asteroid"), minions = count("minion");
-     if (!comingMinions.empty() && minions < MAX_MINIONS && sinceMinion.seconds() > MINION_EVERY)
+     if (!comingMinions.empty() && minions < settings.challenge().maxMinions && sinceMinion.seconds() > settings.challenge().minionEvery)
      {
        int i = rand() % comingMinions.size();
        bool fromLeft = ship->x > W / 2; // z dalszego brzegu
@@ -942,6 +953,7 @@ class Game
    {
      if (boss->update(ship->x, ship->y, count("minion")) && fighting())
        announce();
+     boss->harass(ship->x, ship->y);
      if (fighting())
        for (const Boss::Order &order : boss->orders)
          obey(order);
@@ -1030,7 +1042,7 @@ class Game
    void changeAct()
    {
      clearEnemies();
-     hull = min(FULL_HULL, hull + ACT_REPAIR);
+     hull = min(FULL_HULL, hull + settings.challenge().actRepair);
      stopTime(0.25f);
      shake.hit(ScreenShake::MAX_SHAKE);
      sounds.saucer.stop();
@@ -1164,7 +1176,7 @@ class Game
        drawPolygon(window, {{-30, -30}, {W + 30, -30}, {W + 30, H + 30.f}, {-30, H + 30.f}}, Color(20, 50, 90, min(1.f, attackLeft() * 3) * 120));
      window.setView(board);
      // Pod obiektami, zeby ich nie zaslanial
-     drawHud(window, font, score, hull, hull <= LARGE_DAMAGE);
+     drawHud(window, font, score, hull, hull <= CRITICAL_HULL);
      const bool attacking = attackLeft() > 0;
      drawCharge(window, font, art.commanders, commander, attacking ? attackLeft() / who.attackSeconds : charge / FULL_CHARGE, attacking, now);
      if (bossHere())
@@ -1175,7 +1187,10 @@ class Game
 
      window.setView(shaken);
      if (bossHere())
+     {
        boss->draw(window, art);
+       boss->drawHarass(window);
+     }
      // Statek miga, dopoki jest nietykalny
      int shieldMs = sinceHit.seconds() * 1000;
      bool shipVisible = !lost() && (won || shieldMs >= SHIELD_TIME * 1000 || shieldMs / 150 % 2 == 0);
@@ -1275,6 +1290,11 @@ class Game
    float startTime = 0;
    int mission = 0, startScore = 0; // stan z poczatku misji, do powtorki
    float startCharge = 0;
+   struct Checkpoint // stan na poczatku walki z bossem
+   {
+     int score, hits, kills;
+     float charge, seconds;
+   } checkpoint = {};
    float way = 0, flight = 0; // droga i predkosc lotu w glab statku obcych
    int savedScore = 0; // najlepszy wynik tej gry, ktory juz jest w tablicy
    float card = 0; // sekundy, przez ktore plansza misji zaslania gre

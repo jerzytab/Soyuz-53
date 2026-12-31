@@ -10,7 +10,7 @@ using namespace sf;
 class StarBoss: public Boss
 {
    public:
-   explicit StarBoss(int strength) : Boss(strength, W / 2, -140) {}
+   explicit StarBoss(const Challenge &level) : Boss(level, level.starBoss, W / 2, -140) {}
 
    const char *name() const override { return "ПРИШЕЛЬЦЫ"; }
    Words changeWords() const override
@@ -35,16 +35,16 @@ class StarBoss: public Boss
 
      case Resting:
        hover(playerX, playerY, 2.8f + act * 0.6f);
-       return timer > 85 - act * 15 && enter(chooseAttack(playerX, playerY, helpers));
+       return timer > (85 - act * 15) * level.rest && enter(chooseAttack(playerX, playerY, helpers));
 
      case Beam:
        hover(playerX, playerY, 0.7f);
-       return timer > BEAM_WARNING + 75 && enter(Resting);
+       return timer > level.warning + 75 && enter(Resting);
 
      case Sweep:
        hover(W / 2, playerY, 1);
        turnSweep();
-       return timer > BEAM_WARNING + SWEEP_TIME && enter(Resting);
+       return timer > level.warning + SWEEP_TIME && enter(Resting);
 
      case Rocks:
        hover(playerX, playerY, 1.5f);
@@ -55,7 +55,7 @@ class StarBoss: public Boss
      case Volley:
        hover(playerX, playerY, 1.5f);
        if (timer == 40 || timer == 70 || timer == 100)
-         fan(Order::Bolt, {x, y}, playerX, playerY, act > 0 ? 5 : 3, 0.24f, 4.6f);
+         fan(Order::Bolt, {x, y}, playerX, playerY, (act > 0 ? 5 : 3) + level.moreBolts, 0.24f, 4.6f);
        return timer > 120 && enter(Resting);
 
      case Call:
