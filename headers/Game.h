@@ -25,6 +25,7 @@
 #include "Player.h"
 #include "Settings.h"
 #include "Sounds.h"
+#include "Victory.h"
 
 using namespace std;
 using namespace sf;
@@ -45,7 +46,6 @@ const int MAX_MINIONS = 2; // tylu naraz wysyla fala
 const int BOSS_BONUS = 500;
 const int PRAISE_EVERY = 100; // co tyle punktow pochwala z centrum
 const float WAVE_BREAK = 2.5f;
-const float VICTORY_CUT = 0.5f; // od upadku statku obcych do plakatu
 
 // Duze asteroidy na planszy szerokosci MIN_W (na szerszej proporcjonalnie wiecej) i mini przeciwnicy
 struct Wave
@@ -587,28 +587,31 @@ class Game
      }
      if (!ended)
        return;
-     if (!sounded && sinceEnd.seconds() >= (won ? VICTORY_CUT : GAME_OVER_CUT))
+     if (won && !blasted)
+     {
+       bangLarge.play();
+       sounds.hit.play();
+       blasted = true;
+     }
+     if (!sounded && sinceEnd.seconds() >= (won ? VICTORY_BLAST : GAME_OVER_CUT))
      {
        bangLarge.play();
        (won ? sounds.fanfare : sounds.bell).play();
        sounded = true;
      }
-     if (won && sounded && rand() % 30 == 0) // salut nad Moskwa
-       explosions.add(randomBetween(W * 0.5f, W), randomBetween(10, 110), randomBetween(0.7f, 1.5f), GOLD, RED);
    }
 
    void draw()
    {
      const View shaken = settings.shake() && !paused ? shake.apply(board) : board;
      window.clear(DARK_RED); // pasy po bokach planszy
-     if (won && sounded)
+     if (!won || !sounded) // po wybuchu cala plansze zajmuje plakat
+       drawBoard(shaken);
+     if (won && ended)
      {
        window.setView(board);
-       drawVictory(window, font, art, score, place, sinceEnd.seconds() - VICTORY_CUT);
-       explosions.draw(window);
+       drawVictory(window, font, art, score, place, boss.x, sinceEnd.seconds());
      }
-     else
-       drawBoard(shaken);
      if (paused)
        drawPause(window, font, pauseItem);
      film.drawPrint(window);
@@ -672,5 +675,5 @@ class Game
    bool waveOver = false;
    bool playing = true, paused = false;
    int pauseItem = 0;
-   bool won = false, ended = false, sounded = false;
+   bool won = false, ended = false, blasted = false, sounded = false;
 };

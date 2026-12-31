@@ -19,7 +19,7 @@ struct BoardArt
     Poster wreckNose{"game/wreck_nose.png"}, wreckTail{"game/wreck_tail.png"}, wreckFin{"game/wreck_fin.png"};
     Poster saucer{"game/saucer.png"}, beam{"intro/beam.jpg", true}, bolt{"game/bolt.png"};
     Poster minions[3] = {{"game/scout.png"}, {"game/hunter.png"}, {"game/mine.png"}}; // kolejnosc jak w MinionKind
-    Poster heroes{"game/heroes.png"}, march{"intro/march.jpg"}; // zwyciestwo
+    Poster hero{"menu/cosmonaut.png"}, bomber{"intro/bomber.png"}, march{"intro/march.jpg"}; // zwyciestwo
 };
 
 // Tlo wystaje poza plansze o margin, zeby wstrzas nie odslanial brzegu; t - sekundy od startu
@@ -207,48 +207,4 @@ inline void drawGameOver(RenderTarget &target, const Font &font, const BoardArt 
     else if (place > 1)
         drawLabel(target, font, "МЕСТО В ТАБЛИЦЕ: " + to_string(place), 30, x, 418, GOLD, 0.5);
     drawLabel(target, font, "ENTER - МЕНЮ", 22, x, 472, CREAM, 0.5);
-}
-
-// Plakat zwyciestwa; t - sekundy od pokazania
-inline void drawVictory(RenderTarget &target, const Font &font, const BoardArt &art, int score, int place, float t)
-{
-    Camera camera(target, W / 2, H / 2, 1.03f, t, 1 + 10 * max(0.f, 1 - t / 0.5f));
-    const float starX = W * 0.75f, starY = 330;
-    target.clear(CREAM);
-    drawRays(target, starX, starY, 24, GOLD, t * 6);
-    float grow = easeOut(t / 0.5f) * (1 + 0.02f * sin(t * 3));
-    drawStar(target, starX, starY, 352 * grow, INK);
-    drawStar(target, starX, starY, 336 * grow, RED);
-
-    float crew = min(0.78f, W * 0.00052f), rise = 500 * (1 - easeOut((t - 0.3f) / 0.6f));
-    art.heroes.drawMiddle(target, W + 24 - art.heroes.width() * crew / 2, 640 - art.heroes.height() * crew / 2 + rise, crew);
-
-    // Pochod wychodzi na ulice
-    const float top = 606 + 260 * (1 - easeOut((t - 0.6f) / 0.6f)), scale = max(0.5f, (W + 80) / (art.march.width() - 100));
-    drawPolygon(target, {{-40, top - 12}, {W + 40, top - 32}, {W + 40, H + 60}, {-40, H + 60}}, INK);
-    drawPolygon(target, {{-40, top - 6}, {W + 40, top - 26}, {W + 40, H + 60}, {-40, H + 60}}, CREAM);
-    VertexArray crowd(Quads);
-    float shift = 20 + min(t * 14, art.march.width() - (W + 80) / scale - 40);
-    for (Vector2f corner : {Vector2f(-40, top + 4), Vector2f(W + 40, top - 16), Vector2f(W + 40, H + 40), Vector2f(-40, H + 40)})
-        crowd.append(Vertex(corner, Vector2f(shift + (corner.x + 40) / scale, 70 + (corner.y - top) / scale)));
-    target.draw(crowd, &art.march.texture);
-
-    const float slide = -W * (1 - easeOut((t - 0.5f) / 0.25f)), x = W * 0.27f;
-    drawPolygon(target, {{slide - 30, 64}, {slide + W * 0.535f, 38}, {slide + W * 0.505f, 254}, {slide - 30, 280}}, INK);
-    drawPolygon(target, {{slide - 30, 72}, {slide + W * 0.528f, 46}, {slide + W * 0.5f, 246}, {slide - 30, 272}}, RED);
-    drawPolygon(target, {{slide - 30, 258}, {slide + W * 0.502f, 232}, {slide + W * 0.5f, 246}, {slide - 30, 272}}, GOLD);
-    const int big = min(110.f, W * 0.075f);
-    drawLabel(target, font, "ПОБЕДА!", big, slide + x, 146 - big * 0.62f, CREAM, 0.5);
-    drawLabel(target, font, "VICTORY!", 24, slide + x, 205, CREAM, 0.5);
-    if (t < 1)
-        return;
-
-    drawLabel(target, font, "ЗВЕЗДА 1953 ГОДА ДОГНАНА!", 26, x, 300, INK, 0.5);
-    drawLabel(target, font, "The star of 1953 has been caught!", 16, x, 338, DARK_RED, 0.5);
-    drawLabel(target, font, "СЧЁТ: " + to_string(score), 56, x, 378, RED, 0.5);
-    if (place == 1)
-        drawLabel(target, font, "НОВЫЙ РЕКОРД!", 36, x, 458, DARK_RED, 0.5);
-    else if (place > 1)
-        drawLabel(target, font, "МЕСТО В ТАБЛИЦЕ: " + to_string(place), 28, x, 462, DARK_RED, 0.5);
-    drawLabel(target, font, "ENTER - МЕНЮ", 22, x, 520, INK, 0.5);
 }
