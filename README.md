@@ -14,23 +14,28 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 
 ![Gameplay: the ship shoots asteroids above the Earth](docs/game.gif)
 
-- Shoot asteroids: 10 points each. Large ones break into two small ones.
-- The ship starts with 100% hull. A large asteroid takes 35%, a small one 15%. At 0% the game is over.
+- Survive three waves of asteroids, each bigger and faster than the last. Every asteroid is worth 10 points, and large ones break into two small ones.
+- Then the alien ship from 1953 arrives. It marks its target in red before it fires the beam, so move away in time. At half strength it speeds up. Shoot it down for 500 extra points.
+- The ship starts with 100% hull. A large asteroid takes 35%, a small one or the beam 15%, and hitting the alien ship 35%. At 0% the game is over.
 - Mission control (ЦУП) reports on the radio when you do well, and when you do not.
 - The 10 best scores are kept in `leaderboard_score.txt` next to the game.
 
 Captions are in Russian with English subtitles.
 
-| Menu | Leaderboard | Game over |
+| Menu | Alien ship | Victory |
 | --- | --- | --- |
-| ![Main menu](docs/menu.jpg) | ![Leaderboard](docs/leaderboard.jpg) | ![Game over screen](docs/game-over.jpg) |
+| ![Main menu](docs/menu.jpg) | ![The alien ship fires its beam](docs/boss.jpg) | ![Victory screen](docs/victory.jpg) |
+
+| Leaderboard | Options | Game over |
+| --- | --- | --- |
+| ![Leaderboard](docs/leaderboard.jpg) | ![Options screen](docs/options.jpg) | ![Game over screen](docs/game-over.jpg) |
 
 ## Options
 
 | Option | Values |
 | --- | --- |
 | Music, sound effects | 0-100% |
-| Difficulty | Easy, normal or hard: fewer or more asteroids |
+| Difficulty | Easy, normal or hard: fewer or more asteroids, and a weaker or stronger alien ship |
 | Intro | Show the story before the first game, or go straight to the countdown |
 | Screen shake | On or off |
 
@@ -40,13 +45,14 @@ Options are saved in `settings.txt` next to the game.
 
 | Key | In the menu | In the game |
 | --- | --- | --- |
-| ↑ / ↓ | Choose an option | |
+| ↑ / ↓ | Choose an option | Choose an option in the pause |
 | ← / → | Change a value in the options | |
-| Enter | Select | Next intro scene, back to the menu after game over |
+| Enter | Select | Next intro scene, select in the pause, back to the menu at the end |
 | W | | Fly forward |
 | A / D | | Turn left / right |
 | Left mouse button | | Shoot |
-| Esc | Back from the leaderboard and options | Skip the intro, quit to the menu |
+| Esc | Back from the leaderboard and options | Skip the intro, pause |
+| P | | Pause |
 
 ## Building
 

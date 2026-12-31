@@ -4,6 +4,7 @@
 // Wycinki leza w images/intro, opis plakatow jest w README
 
 #include "Poster.h"
+#include "Saucer.h"
 #include "Sounds.h"
 #include <string>
 
@@ -35,31 +36,6 @@ inline void drawBlaze(RenderTarget &target, float x, float y, float r, Color col
         rays.append(Vertex(Vector2f(x + cos(a + 0.12f) * length * 0.7f, y + sin(a + 0.12f) * length * 0.7f), Color::Black));
     }
     target.draw(rays, BlendAdd);
-}
-
-// Kropkowany snop swiatla z plakatu "Dobrolot", od punktu do ziemi
-inline void drawBeam(RenderTarget &target, const Poster &beam, float x, float y, float ground, float half, float t)
-{
-    Color top(255, 255, 255, 120), bottom(255, 255, 255, 190 + 50 * sin(t * 9));
-    const int strips = 16; // waskie paski, zeby faktura sie nie wykrzywiala
-    VertexArray light(Triangles);
-    for (int i = 0; i < strips; i++)
-    {
-        float y0 = y + (ground - y) * i / strips, y1 = y + (ground - y) * (i + 1) / strips;
-        float w0 = 14 + (half - 14) * i / strips, w1 = 14 + (half - 14) * (i + 1) / strips;
-        auto shade = [&](float k) { Color c = top; c.a = top.a + (bottom.a - top.a) * k; return c; };
-        auto corner = [&](float px, float py, float k)
-        {
-            return Vertex(Vector2f(px, py), shade(k), Vector2f(120 + (px - x) * 0.9f, 40 + (py - y) * 0.9f - t * 90));
-        };
-        Vertex a = corner(x - w0, y0, float(i) / strips), b = corner(x + w0, y0, float(i) / strips);
-        Vertex c = corner(x - w1, y1, float(i + 1) / strips), d = corner(x + w1, y1, float(i + 1) / strips);
-        for (const Vertex &v : {a, b, c, b, c, d})
-            light.append(v);
-    }
-    target.draw(light, &beam.texture);
-    for (float side : {-1.f, -0.35f, 0.35f, 1.f})
-        drawPolygon(target, {{x + side * 14 - 1, y}, {x + side * 14 + 1, y}, {x + side * half + 2, ground}, {x + side * half - 2, ground}}, CREAM);
 }
 
 // Sceny. shot - numer ujecia, t - sekundy od poczatku ujecia, left - ile zostalo do konca sceny
@@ -110,15 +86,7 @@ inline void drawAlienShip(RenderTarget &target, const StoryArt &art, int shot, f
         if (shot == 2 || t > 0.35f)
             drawBeam(target, art.beam, shipX, shipY + 38, top + 1130 * scale, 230 * scale + 40, t);
         const float tilt = sin(t * 2.1f) * 4;
-        art.saucer.drawMiddle(target, shipX, shipY, 0.62f, tilt);
-        Transform turn;
-        turn.rotate(tilt, shipX, shipY);
-        for (int i = -3; i <= 3; i++) // swiatla biegnace po krawedzi
-            if ((int(t * 9) + i + 3) % 3 == 0)
-            {
-                Vector2f lamp = turn.transformPoint(shipX + i * 58, shipY + 34 + 27 * sqrt(1 - i * i / 12.5f));
-                drawGlow(target, lamp.x, lamp.y, 22, Color(255, 200, 90));
-            }
+        drawSaucer(target, art.saucer, shipX, shipY, 0.62f, tilt, t);
     }
     // Dlon chlopa jest przed snopem
     art.hand.draw(target, left + 1389.6f * scale, top + 906 * scale, scale);

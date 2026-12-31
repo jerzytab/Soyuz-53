@@ -37,8 +37,8 @@ inline float fade(float t, float length, float edge = 0.008f)
 struct Sounds
 {
     SoundBuffer sputnikBuffer, alarmBuffer, radioBuffer, keyBuffer, countBuffer, launchBuffer,
-        hitBuffer, saucerBuffer, projectorBuffer, bellBuffer;
-    Sound sputnik, alarm, radio, key, count, launch, hit, saucer, projector, bell;
+        hitBuffer, saucerBuffer, projectorBuffer, bellBuffer, fanfareBuffer;
+    Sound sputnik, alarm, radio, key, count, launch, hit, saucer, projector, bell, fanfare;
 
     Sounds()
     {
@@ -101,6 +101,23 @@ struct Sounds
             return ring * 0.19f * fade(t, 5, 0.004f);
         });
 
+        fillBuffer(fanfareBuffer, 3.4f, [&](float t) // fanfara zwyciestwa
+        {
+            float sum = 0;
+            for (auto note : {Vector3f(0, 392, 0.18f), Vector3f(0.2f, 392, 0.18f), Vector3f(0.4f, 523, 0.36f), Vector3f(0.8f, 659, 0.36f),
+                              Vector3f(1.2f, 784, 0.5f), Vector3f(1.7f, 659, 0.2f), Vector3f(1.9f, 1047, 1.5f), Vector3f(1.9f, 784, 1.5f), Vector3f(1.9f, 523, 1.5f)})
+            {
+                float at = t - note.x;
+                if (at < 0 || at > note.z)
+                    continue;
+                float brass = 0;
+                for (int k = 1; k <= 5; k++)
+                    brass += tone(at, note.y * k) / k;
+                sum += brass * fade(at, note.z, 0.03f) * (0.7f + 0.3f * exp(-at * 8));
+            }
+            return sum * 0.17f;
+        });
+
         attach(sputnik, sputnikBuffer, 18, true);
         attach(alarm, alarmBuffer, 22);
         attach(radio, radioBuffer, 40);
@@ -110,6 +127,7 @@ struct Sounds
         attach(hit, hitBuffer, 85);
         attach(saucer, saucerBuffer, 28);
         attach(bell, bellBuffer, 80);
+        attach(fanfare, fanfareBuffer, 70);
         attach(projector, projectorBuffer, 9, true);
     }
 
@@ -120,7 +138,25 @@ struct Sounds
             sound.first->setVolume(sound.second * percent / 100);
     }
 
+    // Pauza zatrzymuje to, co akurat gra, i tylko to potem wznawia
+    void hold()
+    {
+        for (auto &sound : loudness)
+            if (sound.first->getStatus() == Sound::Playing)
+            {
+                sound.first->pause();
+                held.push_back(sound.first);
+            }
+    }
+    void resume()
+    {
+        for (Sound *sound : held)
+            sound->play();
+        held.clear();
+    }
+
     private:
+    vector<Sound *> held;
     vector<pair<Sound *, float>> loudness; // glosnosc kazdego dzwieku przy 100%
 
     void attach(Sound &sound, SoundBuffer &buffer, float volume, bool loop = false)

@@ -12,12 +12,12 @@ using namespace sf;
 class Dispatch
 {
    public:
-   explicit Dispatch(Sounds &s) : sounds(s) {}
+   Dispatch(Sounds &s, const float &now) : sounds(s), clock(now) {}
 
-   // Ostrzezenie przerywa wszystko, pochwala czeka na wolne lacze i inaczej przepada
-   void send(const string &russian, const string &english, bool warning = false)
+   // Ostrzezenie i pilna wiadomosc przerywaja wszystko, pochwala czeka na wolne lacze i inaczej przepada
+   void send(const string &russian, const string &english, bool warning = false, bool urgent = false)
    {
-     if (active() && !warning)
+     if (active() && !warning && !urgent)
        return;
      text = utf8(russian);
      subtitle = english;
@@ -31,7 +31,7 @@ class Dispatch
    {
      if (!active())
        return;
-     float t = clock.getElapsedTime().asSeconds();
+     float t = clock.seconds();
      float out = 1 - min(easeOut(t / 0.3f), easeOut((DURATION - t) / 0.3f));
      float y = H - 78 + 240 * out;
 
@@ -64,11 +64,11 @@ class Dispatch
    private:
    static constexpr float DURATION = 3.5f;
 
-   bool active() const { return started && clock.getElapsedTime().asSeconds() < DURATION; }
+   bool active() const { return started && clock.seconds() < DURATION; }
 
    Sounds &sounds;
    String text;
    string subtitle;
    bool isWarning = false, started = false;
-   Clock clock;
+   Stopwatch clock;
 };

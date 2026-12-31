@@ -17,3 +17,15 @@ const int H = 800;
 float W = MIN_W;
 
 float DEGTORAD = 0.017453f;
+
+// Mierzy czas gry, ktory stoi podczas pauzy; now to licznik sekund prowadzony przez gre
+class Stopwatch
+{
+    const float &now;
+    float start;
+
+    public:
+    explicit Stopwatch(const float &now) : now(now), start(now) {}
+    float seconds() const { return now - start; }
+    void restart() { start = now; }
+};

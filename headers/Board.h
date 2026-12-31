@@ -17,6 +17,8 @@ struct BoardArt
     Poster crew{"intro/crew.png"}, pilots{"intro/pilots.png"};
     Poster mask{"game/mask.png"}, bones{"game/bones.png"}, smoke{"game/smoke.png"}; // koniec gry
     Poster wreckNose{"game/wreck_nose.png"}, wreckTail{"game/wreck_tail.png"}, wreckFin{"game/wreck_fin.png"};
+    Poster saucer{"game/saucer.png"}, beam{"intro/beam.jpg", true};
+    Poster heroes{"game/heroes.png"}, march{"intro/march.jpg"}; // zwyciestwo
 };
 
 // Tlo wystaje poza plansze o margin, zeby wstrzas nie odslanial brzegu; t - sekundy od startu
@@ -62,6 +64,50 @@ inline void drawHud(RenderTarget &target, const Font &font, int score, int hull,
         target.draw(cell);
     }
     drawLabel(target, font, to_string(hull) + "%", 22, 542, 12, danger ? RED : INK);
+}
+
+// Pasek w prawym gornym rogu, lustrzany do drawHud
+inline void drawCorner(RenderTarget &target, float width)
+{
+    drawPolygon(target, {{W - width - 10, 0}, {W, 0}, {W, 64}, {W - width + 12, 56}}, INK);
+    drawPolygon(target, {{W - width, 0}, {W, 0}, {W, 58}, {W - width + 20, 50}}, CREAM);
+}
+
+inline void drawWave(RenderTarget &target, const Font &font, int wave, int waves)
+{
+    drawCorner(target, 230);
+    drawLabel(target, font, "ВОЛНА " + to_string(wave) + "/" + to_string(waves), 26, W - 26, 9, INK, 1);
+}
+
+inline void drawBossHealth(RenderTarget &target, const Font &font, float part)
+{
+    drawCorner(target, 500);
+    drawLabel(target, font, "ПРИШЕЛЬЦЫ", 22, W - 462, 12, RED);
+    drawPolygon(target, {{W - 262, 12}, {W - 22, 12}, {W - 22, 40}, {W - 262, 40}}, INK);
+    drawPolygon(target, {{W - 258, 16}, {W - 258 + 232 * part, 16}, {W - 258 + 232 * part, 36}, {W - 258, 36}}, RED);
+}
+
+// Pauza: przyciemniona plansza i dwa paski papieru; selected: 0 - dalej, 1 - do menu
+inline void drawPause(RenderTarget &target, const Font &font, int selected)
+{
+    drawPolygon(target, {{-20, -20}, {W + 20, -20}, {W + 20, H + 20}, {-20, H + 20}}, Color(INK.r, INK.g, INK.b, 170));
+    drawPolygon(target, {{-20, 214}, {W + 20, 184}, {W + 20, 356}, {-20, 386}}, INK);
+    drawPolygon(target, {{-20, 220}, {W + 20, 190}, {W + 20, 350}, {-20, 380}}, RED);
+    drawPolygon(target, {{-20, 368}, {W + 20, 338}, {W + 20, 350}, {-20, 380}}, GOLD);
+    drawLabel(target, font, "ПАУЗА", 84, W / 2, 218, CREAM, 0.5);
+    drawLabel(target, font, "PAUSE", 20, W / 2, 318, CREAM, 0.5);
+
+    const char *const items[2][2] = {{"ПРОДОЛЖИТЬ", "Continue"}, {"В МЕНЮ", "Quit to menu"}};
+    for (int i = 0; i < 2; i++)
+    {
+        const float y = 430 + i * 112, left = W / 2 - 220, right = W / 2 + 220;
+        drawPolygon(target, {{left - 6, y - 6}, {right + 20, y - 12}, {right - 2, y + 86}, {left - 26, y + 92}}, INK);
+        drawPolygon(target, {{left, y}, {right + 12, y - 6}, {right - 7, y + 80}, {left - 18, y + 86}}, i == selected ? GOLD : CREAM);
+        if (i == selected)
+            drawStar(target, left + 28, y + 40, 20, RED);
+        drawLabel(target, font, items[i][0], 34, W / 2 + 14, y + 6, i == selected ? DARK_RED : INK, 0.5);
+        drawLabel(target, font, items[i][1], 16, W / 2 + 14, y + 52, i == selected ? INK : DARK_RED, 0.5);
+    }
 }
 
 // Dym z wraku. Klebow przybywa od chwili upadku
@@ -158,4 +204,48 @@ inline void drawGameOver(RenderTarget &target, const Font &font, const BoardArt 
     else if (place > 1)
         drawLabel(target, font, "МЕСТО В ТАБЛИЦЕ: " + to_string(place), 30, x, 418, GOLD, 0.5);
     drawLabel(target, font, "ENTER - МЕНЮ", 22, x, 472, CREAM, 0.5);
+}
+
+// Plakat zwyciestwa; t - sekundy od pokazania
+inline void drawVictory(RenderTarget &target, const Font &font, const BoardArt &art, int score, int place, float t)
+{
+    Camera camera(target, W / 2, H / 2, 1.03f, t, 1 + 10 * max(0.f, 1 - t / 0.5f));
+    const float starX = W * 0.75f, starY = 330;
+    target.clear(CREAM);
+    drawRays(target, starX, starY, 24, GOLD, t * 6);
+    float grow = easeOut(t / 0.5f) * (1 + 0.02f * sin(t * 3));
+    drawStar(target, starX, starY, 352 * grow, INK);
+    drawStar(target, starX, starY, 336 * grow, RED);
+
+    float crew = min(0.78f, W * 0.00052f), rise = 500 * (1 - easeOut((t - 0.3f) / 0.6f));
+    art.heroes.drawMiddle(target, W + 24 - art.heroes.width() * crew / 2, 640 - art.heroes.height() * crew / 2 + rise, crew);
+
+    // Pochod wychodzi na ulice
+    const float top = 606 + 260 * (1 - easeOut((t - 0.6f) / 0.6f)), scale = max(0.5f, (W + 80) / (art.march.width() - 100));
+    drawPolygon(target, {{-40, top - 12}, {W + 40, top - 32}, {W + 40, H + 60}, {-40, H + 60}}, INK);
+    drawPolygon(target, {{-40, top - 6}, {W + 40, top - 26}, {W + 40, H + 60}, {-40, H + 60}}, CREAM);
+    VertexArray crowd(Quads);
+    float shift = 20 + min(t * 14, art.march.width() - (W + 80) / scale - 40);
+    for (Vector2f corner : {Vector2f(-40, top + 4), Vector2f(W + 40, top - 16), Vector2f(W + 40, H + 40), Vector2f(-40, H + 40)})
+        crowd.append(Vertex(corner, Vector2f(shift + (corner.x + 40) / scale, 70 + (corner.y - top) / scale)));
+    target.draw(crowd, &art.march.texture);
+
+    const float slide = -W * (1 - easeOut((t - 0.5f) / 0.25f)), x = W * 0.27f;
+    drawPolygon(target, {{slide - 30, 64}, {slide + W * 0.535f, 38}, {slide + W * 0.505f, 254}, {slide - 30, 280}}, INK);
+    drawPolygon(target, {{slide - 30, 72}, {slide + W * 0.528f, 46}, {slide + W * 0.5f, 246}, {slide - 30, 272}}, RED);
+    drawPolygon(target, {{slide - 30, 258}, {slide + W * 0.502f, 232}, {slide + W * 0.5f, 246}, {slide - 30, 272}}, GOLD);
+    const int big = min(110.f, W * 0.075f);
+    drawLabel(target, font, "ПОБЕДА!", big, slide + x, 146 - big * 0.62f, CREAM, 0.5);
+    drawLabel(target, font, "VICTORY!", 24, slide + x, 205, CREAM, 0.5);
+    if (t < 1)
+        return;
+
+    drawLabel(target, font, "ЗВЕЗДА 1953 ГОДА ДОГНАНА!", 26, x, 300, INK, 0.5);
+    drawLabel(target, font, "The star of 1953 has been caught!", 16, x, 338, DARK_RED, 0.5);
+    drawLabel(target, font, "СЧЁТ: " + to_string(score), 56, x, 378, RED, 0.5);
+    if (place == 1)
+        drawLabel(target, font, "НОВЫЙ РЕКОРД!", 36, x, 458, DARK_RED, 0.5);
+    else if (place > 1)
+        drawLabel(target, font, "МЕСТО В ТАБЛИЦЕ: " + to_string(place), 28, x, 462, DARK_RED, 0.5);
+    drawLabel(target, font, "ENTER - МЕНЮ", 22, x, 520, INK, 0.5);
 }

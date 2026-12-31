@@ -19,6 +19,7 @@ const char *const DIFFICULTY_NAMES[3][2] = {
     {"ТРУДНАЯ", "Hard"},
 };
 const float DIFFICULTY_ASTEROIDS[3] = {0.6f, 1, 1.5f}; // mnoznik liczby asteroid
+const int BOSS_STRENGTH[3] = {40, 65, 95};                // tyle trafien wytrzymuje statek obcych
 
 const char *const SETTING_NAMES[][2] = {
     {"МУЗЫКА", "Music"},
@@ -37,6 +38,7 @@ struct Settings
     int music() const { return values[0]; }
     int sounds() const { return values[1]; }
     float asteroids() const { return DIFFICULTY_ASTEROIDS[values[2]]; }
+    int bossStrength() const { return BOSS_STRENGTH[values[2]]; }
     bool story() const { return values[3]; }
     bool shake() const { return values[4]; }
 
