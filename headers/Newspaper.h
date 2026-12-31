@@ -15,7 +15,7 @@ using namespace sf;
 // Przebieg misji
 struct MissionReport
 {
-    int mission = 0, score = 0, total = 0; // punkty za misje i razem
+    int mission = 0, commander = 0, score = 0, total = 0; // punkty za misje i razem
     int hull = 100, hits = 0, kills = 0, attempts = 1;
     float seconds = 0;
 
@@ -223,7 +223,7 @@ inline Texture takePhoto(const StoryArt &art, int mission, float aspect)
 
 const float PAGE_WIDTH = 1080, PAGE_HEIGHT = 760;
 
-inline void drawPage(RenderTarget &target, const Font &font, const Texture &photo, const MissionReport &report)
+inline void drawPage(RenderTarget &target, const Font &font, const Texture &photo, const CommanderArt &commanders, const MissionReport &report)
 {
     const Issue &issue = ISSUES[report.mission];
     const Press press(target, font);
@@ -234,7 +234,8 @@ inline void drawPage(RenderTarget &target, const Font &font, const Texture &phot
     // Winieta
     press.line("ПРОЛЕТАРИИ ВСЕХ СТРАН, СОЕДИНЯЙТЕСЬ!", 13, left, 14, 0.9f, PRINT);
     press.line("ПРАВДА", 106, left, 16, 0.93f, PRINT, 0, true);
-    drawStar(target, 640, 78, 40, RED);
+    commanders.drawFace(target, report.commander, 596, 24, 82);
+    press.line(string("КОМАНДИР ") + COMMANDERS[report.commander].name, 11, 637, 118, 0.85f, RED, 0.5f);
     press.box(706, 20, right - 706, 104, PRINT);
     press.box(709, 23, right - 709 - 3, 98, PAPER);
     const float side = (706 + right) / 2;
@@ -384,7 +385,7 @@ inline Texture printPage(const Font &font, const BoardArt &board, const MissionR
     RenderTexture page;
     page.create(PAGE_WIDTH * 2, PAGE_HEIGHT * 2, SMOOTH_EDGES);
     page.setView(View(FloatRect(0, 0, PAGE_WIDTH, PAGE_HEIGHT)));
-    drawPage(page, font, photo, report);
+    drawPage(page, font, photo, board.commanders, report);
     page.display();
     Texture print = page.getTexture();
     print.setSmooth(true);

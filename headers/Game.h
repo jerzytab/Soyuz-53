@@ -39,7 +39,6 @@
 using namespace std;
 using namespace sf;
 
-const float SHOT_DELAY = 0.15f; // sekundy
 const float SHIELD_TIME = 1;    // nietykalnosc na starcie i po zderzeniu
 const int FULL_HULL = 100; // stan statku w procentach
 const int LARGE_DAMAGE = 35;
@@ -52,14 +51,17 @@ const int BOLT_DAMAGE = 10;
 const int MINION_DAMAGE = 15;
 const int WAVE_REPAIR = 25; // tyle kadluba naprawia zaloga po kazdej fali
 const int MAX_MINIONS = 2; // tylu naraz wysyla fala
-const float DASH_DELAY = 1.2f;  // sekundy miedzy unikami
 const float DASH_SHIELD = 0.3f; // nietykalnosc w trakcie uniku
-const int FULL_CHARGE = 100;    // «Катюша» laduje sie celnymi strzalami
+const int FULL_CHARGE = 100;    // superatak laduje sie celnymi strzalami
 const int HIT_CHARGE = 4;
 const int BOSS_CHARGE = 2;      // w bossa trudno nie trafic
+const float ROCK_TOUGHNESS = 0.6f; // slabszy pocisk musi trafic duza asteroide dwa razy
+const int RAM_POWER = 4;        // taran w bossa
+const float SHIELD_RADIUS = 72, REFLECTED_POWER = 2;
+const float SPUTNIK_DISTANCE = 82, SPUTNIK_DELAY = 0.24f;
 const int SALVO_ROCKETS = 12;
 const int ROCKET_BOSS_HITS = 2; // za tyle zwyklych trafien liczy sie rakieta w bossa
-const float SALVO_TITLE = 0.55f;
+const float SUPER_TITLE = 0.55f;
 const int BOSS_BONUS = 500;
 const int PRAISE_EVERY = 100; // co tyle punktow pochwala z centrum
 const float WAVE_BREAK = 2.5f;
@@ -140,10 +142,10 @@ void playIntro(RenderWindow &window, const Font &font, Sounds &sounds, const Fil
 class Game
 {
    public:
-   Game(RenderWindow &window, Sounds &sounds, const Settings &settings)
-       : window(window), sounds(sounds), settings(settings), board(fitView(window.getSize(), W, H)),
+   Game(RenderWindow &window, Sounds &sounds, const Settings &settings, int commander = 0)
+       : window(window), sounds(sounds), settings(settings), commander(commander), who(COMMANDERS[commander]), board(fitView(window.getSize(), W, H)),
          density(W / MIN_W * settings.asteroids()), dispatch(sounds, now),
-         sinceShot(now), sinceHit(now), sinceWave(now), sinceMinion(now), sinceEnd(now), sinceDash(now)
+         sinceShot(now), sinceHit(now), sinceWave(now), sinceMinion(now), sinceEnd(now), sinceDash(now), sinceSputnik(now)
    {
      window.setView(board);
      font.loadFromFile(SOVIET_FONT);
@@ -199,7 +201,7 @@ class Game
 
      // Wyjscie w trakcie gry tez zapisuje wynik
      if (!ended)
-       saveScore(score, savedScore);
+       saveScore(score, savedScore, commander + 1);
    }
 
    private:
@@ -221,7 +223,7 @@ class Game
        if (event.type == Event::LostFocus && fighting())
          setPause(true);
        if (event.type == Event::MouseButtonPressed && event.mouseButton.button == Mouse::Right)
-         salvo();
+         superAttack();
        if (event.type == Event::KeyPressed)
          pressKey(event.key.code);
        // Puszczenie, nie wcisniecie: menu tez reaguje na puszczenie Entera
@@ -266,31 +268,33 @@ class Game
      else if (key == Keyboard::Space)
        dash();
      else if (key == Keyboard::E)
-       salvo();
+       superAttack();
    }
 
    // Unik: na wprost, a z wcisnietym A albo D w bok
    void dash()
    {
-     if (paused || card > 0 || !fighting() || sinceDash.seconds() < DASH_DELAY)
+     if (paused || card > 0 || !fighting() || sinceDash.seconds() < who.dashDelay)
        return;
      int side = Keyboard::isKeyPressed(Keyboard::D) - Keyboard::isKeyPressed(Keyboard::A);
      ship->dash(ship->angle + side * 90);
      sounds.dash.play();
      sinceDash.restart();
+     rammedBoss = false;
    }
 
-   // Salwa «Катюши»: pociski wroga znikaja, a rakiety same szukaja celow
-   void salvo()
+   void superAttack()
    {
      if (paused || card > 0 || !fighting() || charge < FULL_CHARGE)
        return;
      charge = 0;
-     rocketsLeft = SALVO_ROCKETS;
      titleShown = true;
-     freeze = SALVO_TITLE;
+     freeze = SUPER_TITLE;
+     attackEnd = now + who.attackSeconds;
+     if (who.attack == KATYUSHA)
+       rocketsLeft = SALVO_ROCKETS;
      for (auto e : entities)
-       if (e->name == "bolt")
+       if (e->name == "bolt" && who.attack != SHIELD) // tarcza ma co odbijac
        {
          e->life = false;
          explosions.add(e->x, e->y, 0.2f, CREAM, GOLD);
@@ -299,14 +303,19 @@ class Game
      sounds.launch.play();
    }
 
-   void addCharge(int points)
+   // Trwajacy superatak nie laduje nastepnego
+   void addCharge(float points)
    {
-     if (charge >= FULL_CHARGE || !fighting())
+     if (charge >= FULL_CHARGE || !fighting() || attackLeft() > 0)
        return;
-     charge = min(FULL_CHARGE, charge + points);
+     charge = min(float(FULL_CHARGE), charge + points);
      if (charge == FULL_CHARGE)
-       dispatch.send("«КАТЮША» ГОТОВА!", "Katyusha is ready! Press E", false, true);
+       dispatch.send(who.ready[0], who.ready[1], false, true);
    }
+
+   float attackLeft() const { return max(0.f, attackEnd - now); }
+   bool active(SuperAttack attack) const { return who.attack == attack && attackLeft() > 0 && fighting(); }
+   bool ramming() const { return who.rams && fighting() && sinceDash.seconds() < DASH_SHIELD; }
 
    // Mocne trafienie zatrzymuje gre na mgnienie; dluzsze wygrywa
    void stopTime(float seconds) { freeze = max(freeze, seconds); }
@@ -361,6 +370,10 @@ class Game
        boss.reset(new StarBoss(settings.bossStrength()));
      else
        boss.reset(new HeartBoss(settings.heartBossStrength()));
+     attackEnd = 0;
+     bossWounds = 0;
+     ship->power = who.thrust;
+     ship->maxSpeed = who.maxSpeed;
      hull = FULL_HULL;
      ship->x = 200;
      ship->y = 200;
@@ -466,20 +479,33 @@ class Game
    {
      flight += ((bossHere() ? 0 : FLIGHT_SPEED) - flight) * 0.02f; // przed bossem statek zwalnia
      way += flight;
+     // «Форсаж»: wrogowie ruszaja sie co trzecia klatke
+     const bool slowed = active(AFTERBURN) && ++slowFrame % 3 != 0;
+     ship->ghosts = active(AFTERBURN);
      steer();
      collide();
      updateRockets();
-     if (fighting() && !bossHere())
-       updateWave();
-     updateMinions();
+     if (active(SHIELD))
+       reflectBolts();
+     if (active(SPUTNIKS))
+       updateSputniks();
+     if (!slowed)
+     {
+       if (fighting() && !bossHere())
+         updateWave();
+       updateMinions();
+       if (bossHere())
+         moveBoss();
+     }
      if (bossHere())
-       updateBoss();
+       fightBoss();
      finish();
 
      for (auto i = entities.begin(); i != entities.end();)
      {
        Entity *e = *i;
-       e->update();
+       if (!slowed || !isEnemy(e))
+         e->update();
        if (!e->life)
        {
          i = entities.erase(i);
@@ -495,18 +521,106 @@ class Game
    void steer()
    {
      bool active = window.hasFocus() && fighting();
-     if (active && Mouse::isButtonPressed(Mouse::Left) && sinceShot.seconds() >= SHOT_DELAY)
+     if (active && Mouse::isButtonPressed(Mouse::Left) && sinceShot.seconds() >= who.weapon.delay)
      {
-       Animation picture(art.bullet.texture, 24);
-       bullet *b = new bullet();
-       b->settings(picture, ship->x, ship->y, ship->angle, 1);
-       entities.push_back(b);
+       for (int i = 0; i < who.weapon.count; i++)
+       {
+         bullet *b = addBullet(ship->x, ship->y, ship->angle + (i - (who.weapon.count - 1) / 2.f) * who.weapon.spread,
+                               who.weapon.power, who.weapon.size);
+         b->R = who.weapon.radius;
+         b->range = who.weapon.range;
+         b->pierces = who.weapon.pierces;
+       }
        fire.play();
        sinceShot.restart();
      }
      if (active && Keyboard::isKeyPressed(Keyboard::D)) ship->angle += 3;
      if (active && Keyboard::isKeyPressed(Keyboard::A)) ship->angle -= 3;
      ship->thrust = active && Keyboard::isKeyPressed(Keyboard::W);
+   }
+
+   bullet *addBullet(float x, float y, float direction, float power, float size) // direction w stopniach
+   {
+     Animation picture(art.bullet.texture, size);
+     bullet *b = new bullet();
+     b->settings(picture, x, y, direction, 1);
+     b->power = power;
+     entities.push_back(b);
+     return b;
+   }
+
+   static bool isEnemy(const Entity *e) { return e->name == "asteroid" || e->name == "minion" || e->name == "bolt"; }
+
+   // Kierunek w stopniach do bossa albo najblizszego wroga; false, gdy nie ma do kogo strzelac
+   bool aimFrom(float x, float y, float &direction) const
+   {
+     float best = 1e9, toX = 0, toY = 0;
+     auto consider = [&](float targetX, float targetY)
+     {
+       const float distance = hypot(targetX - x, targetY - y);
+       if (distance >= best)
+         return;
+       best = distance;
+       toX = targetX;
+       toY = targetY;
+     };
+     if (bossHere() && boss->vulnerable())
+       consider(boss->x, boss->y);
+     else
+       for (auto e : entities)
+         if (e->life && (e->name == "asteroid" || e->name == "minion"))
+           consider(e->x + e->dx * 10, e->y + e->dy * 10);
+     direction = atan2(toY - y, toX - x) / DEGTORAD;
+     return best < 1e9;
+   }
+
+   void reflectBolts()
+   {
+     vector<Entity *> caught; // osobno, bo odbicie dopisuje pocisk do entities
+     for (auto e : entities)
+       if (e->name == "bolt" && e->life && hypot(e->x - ship->x, e->y - ship->y) < SHIELD_RADIUS + e->R)
+         caught.push_back(e);
+     for (Entity *e : caught)
+     {
+       float direction;
+       if (!aimFrom(e->x, e->y, direction))
+         direction = atan2(-e->dy, -e->dx) / DEGTORAD;
+       e->life = false;
+       addBullet(e->x, e->y, direction, REFLECTED_POWER, 34);
+       explosions.add(e->x, e->y, 0.3f, CREAM, GOLD);
+       bangSmall.play();
+     }
+   }
+
+   Vector2f sputnikPlace(int number) const
+   {
+     const float a = now * 3 + number * 3.14159265f;
+     return Vector2f(ship->x + cos(a) * SPUTNIK_DISTANCE, ship->y + sin(a) * SPUTNIK_DISTANCE);
+   }
+
+   // Satelity strzelaja na zmiane i zaslaniaja statek przed pociskami
+   void updateSputniks()
+   {
+     for (int i = 0; i < 2; i++)
+     {
+       const Vector2f spot = sputnikPlace(i);
+       for (auto e : entities)
+         if (e->name == "bolt" && e->life && hypot(e->x - spot.x, e->y - spot.y) < 26)
+         {
+           e->life = false;
+           explosions.add(e->x, e->y, 0.2f, CREAM, GOLD);
+         }
+     }
+     if (sinceSputnik.seconds() < SPUTNIK_DELAY)
+       return;
+     sinceSputnik.restart();
+     sputnikTurn = !sputnikTurn;
+     const Vector2f spot = sputnikPlace(sputnikTurn);
+     float direction;
+     if (!aimFrom(spot.x, spot.y, direction))
+       return;
+     addBullet(spot.x, spot.y, direction, 1, 20);
+     fire.play();
    }
 
    void collide()
@@ -518,17 +632,32 @@ class Game
            continue;
          if (a->name == "asteroid" && b->name == "bullet")
          {
-           b->life = false;
-           addCharge(HIT_CHARGE);
-           breakAsteroid(a);
+           bullet *shot = static_cast<bullet *>(b);
+           if (!shot->strike(a))
+             continue;
+           addCharge(HIT_CHARGE * min(1.f, shot->power));
+           a->wounds += shot->power;
+           if (a->R < LARGE_RADIUS || a->wounds >= ROCK_TOUGHNESS)
+             breakAsteroid(a);
+           else
+             explosions.add(b->x, b->y, 0.2f, ROCK_LIGHT, ROCK_DARK);
          }
          if (a->name == "minion" && b->name == "bullet")
          {
-           b->life = false;
-           addCharge(HIT_CHARGE);
-           hurtMinion(static_cast<minion *>(a));
+           bullet *shot = static_cast<bullet *>(b);
+           if (!shot->strike(a))
+             continue;
+           addCharge(HIT_CHARGE * min(1.f, shot->power));
+           hurtMinion(static_cast<minion *>(a), shot->power);
          }
-         if (a->name != "player" || !vulnerable())
+         if (a->name == "player" && isEnemy(b) && (ramming() || active(SHIELD)))
+         {
+           if (b->name == "bolt")
+             b->life = false;
+           else
+             smash(b);
+         }
+         if (a->name != "player" || !b->life || !vulnerable())
            continue;
          if (b->name == "asteroid")
          {
@@ -546,9 +675,9 @@ class Game
        }
    }
 
-   void hurtMinion(minion *m)
+   void hurtMinion(minion *m, float power)
    {
-     m->hurt();
+     m->hurt(power);
      bangSmall.play();
      if (m->health > 0)
      {
@@ -621,15 +750,14 @@ class Game
      }
    }
 
-   // Rakieta niszczy cel od razu, a duza asteroida nie rozpada sie na male
+   // Rakieta albo taran niszczy cel od razu, a duza asteroida nie rozpada sie na male
    void smash(Entity *enemy)
    {
      shake.hit(7);
      if (enemy->name == "minion")
      {
        minion *m = static_cast<minion *>(enemy);
-       m->health = 1;
-       hurtMinion(m);
+       hurtMinion(m, m->health);
        return;
      }
      enemy->life = false;
@@ -639,9 +767,11 @@ class Game
      addScore(10);
    }
 
-   void hitBoss(int times)
+   void hitBoss(float power)
    {
-     for (int i = 0; i < times && fighting() && boss->hit(); i++)
+     if (!boss->vulnerable())
+       return;
+     for (bossWounds += power; bossWounds >= 1 && fighting() && boss->hit(); bossWounds--)
      {
        addScore(10);
        if (boss->move == Boss::Changing)
@@ -722,13 +852,13 @@ class Game
 
    bool vulnerable() const
    {
-     return fighting() && sinceHit.seconds() >= SHIELD_TIME && sinceDash.seconds() >= DASH_SHIELD;
+     return fighting() && sinceHit.seconds() >= SHIELD_TIME && sinceDash.seconds() >= DASH_SHIELD && !active(SHIELD);
    }
 
    void damage(int percent)
    {
      bangLarge.play();
-     hull = max(0, hull - percent);
+     hull = max(0, hull - int(round(percent * who.harm)));
      hits++;
      shake.hit(percent > SMALL_DAMAGE ? 12 : 6);
      stopTime(lost() ? 0.3f : percent > SMALL_DAMAGE ? 0.12f : 0.07f);
@@ -790,7 +920,7 @@ class Game
        startWave(wave + 1);
    }
 
-   void updateBoss()
+   void moveBoss()
    {
      if (boss->update(ship->x, ship->y, count("minion")) && fighting())
        announce();
@@ -813,7 +943,11 @@ class Game
        shake.hit(8);
        bangLarge.play();
      }
+   }
 
+   // Trafienia w bossa i ciosy od niego
+   void fightBoss()
+   {
      for (auto e : entities)
      {
        if (e->name != "bullet" || !e->life || !boss->touches(e->x, e->y, 0))
@@ -822,8 +956,17 @@ class Game
        explosions.add(e->x, e->y, 0.2f, CREAM, GOLD);
        bangSmall.play();
        if (fighting() && boss->vulnerable())
-         addCharge(BOSS_CHARGE);
-       hitBoss(1);
+         addCharge(BOSS_CHARGE * static_cast<bullet *>(e)->power);
+       hitBoss(static_cast<bullet *>(e)->power);
+     }
+
+     if (ramming() && !rammedBoss && boss->vulnerable() && boss->touches(ship->x, ship->y, PLAYER_RADIUS))
+     {
+       rammedBoss = true;
+       explosions.add(ship->x, ship->y, 0.9f, CREAM, GOLD);
+       bangLarge.play();
+       shake.hit(8);
+       hitBoss(RAM_POWER);
      }
 
      if (vulnerable() && boss->touches(ship->x, ship->y, PLAYER_RADIUS * 0.6f))
@@ -913,6 +1056,7 @@ class Game
        sound->stop();
      MissionReport report;
      report.mission = mission;
+     report.commander = commander;
      report.score = score - startScore;
      report.total = score;
      report.hull = hull;
@@ -946,7 +1090,7 @@ class Game
      }
      if (!ended && (lost() || boss->move == Boss::Gone))
      {
-       place = saveScore(score, savedScore);
+       place = saveScore(score, savedScore, commander + 1);
        if (place > 0)
          savedScore = score;
        ended = true;
@@ -997,10 +1141,13 @@ class Game
    {
      window.setView(shaken);
      drawPlace(window, art, stage().where, ScreenShake::MAX_SHAKE, now, way);
+     if (active(AFTERBURN)) // swiat stygnie, statek pedzi
+       drawPolygon(window, {{-30, -30}, {W + 30, -30}, {W + 30, H + 30.f}, {-30, H + 30.f}}, Color(20, 50, 90, min(1.f, attackLeft() * 3) * 120));
      window.setView(board);
      // Pod obiektami, zeby ich nie zaslanial
      drawHud(window, font, score, hull, hull <= LARGE_DAMAGE);
-     drawCharge(window, font, float(charge) / FULL_CHARGE, now);
+     const bool attacking = attackLeft() > 0;
+     drawCharge(window, font, art.commanders, commander, attacking ? attackLeft() / who.attackSeconds : charge / FULL_CHARGE, attacking, now);
      if (bossHere())
        drawBossHealth(window, font, boss->name(), float(boss->health) / boss->maxHealth);
      else
@@ -1017,6 +1164,10 @@ class Game
        drawFlame(window, ship->x, ship->y, ship->angle);
      if (!lost())
        drawDash();
+     if (active(SHIELD))
+       drawShield(window, ship->x, ship->y, SHIELD_RADIUS, attackLeft(), now);
+     for (int i = 0; i < 2 && active(SPUTNIKS); i++)
+       art.sputnik.drawMiddle(window, sputnikPlace(i).x, sputnikPlace(i).y, 0.24f, sin(now * 5 + i) * 12);
      for (auto e : entities)
      {
        if (e->name == "rocket")
@@ -1027,7 +1178,7 @@ class Game
      explosions.draw(window);
      window.setView(board);
      if (titleShown)
-       drawSalvoTitle(window, font, 1 - max(0.f, freeze) / SALVO_TITLE);
+       drawSuperTitle(window, font, who.attackName, 1 - max(0.f, freeze) / SUPER_TITLE);
      if (lost())
        drawGameOver(window, font, art, score, place, overItem, sinceEnd.seconds());
    }
@@ -1043,13 +1194,15 @@ class Game
        ghost.setColor(Color(GOLD.r, GOLD.g, GOLD.b, 150 * (i + 1) / ship->trail.size()));
        window.draw(ghost);
      }
-     if (fighting() && sinceDash.seconds() < DASH_DELAY)
-       drawDashRing(window, ship->x, ship->y, sinceDash.seconds() / DASH_DELAY);
+     if (fighting() && sinceDash.seconds() < who.dashDelay)
+       drawDashRing(window, ship->x, ship->y, sinceDash.seconds() / who.dashDelay);
    }
 
    RenderWindow &window;
    Sounds &sounds;
    const Settings &settings;
+   const int commander;
+   const Commander &who;
    const View board;
    const float density; // ile razy wiecej asteroid niz na zwyklej planszy
 
@@ -1061,7 +1214,7 @@ class Game
 
    float now = 0; // sekundy gry bez pauz
    Dispatch dispatch;
-   Stopwatch sinceShot, sinceHit, sinceWave, sinceMinion, sinceEnd, sinceDash;
+   Stopwatch sinceShot, sinceHit, sinceWave, sinceMinion, sinceEnd, sinceDash, sinceSputnik;
 
    list<Entity *> entities;
    player *ship = nullptr;
@@ -1070,13 +1223,19 @@ class Game
    ScreenShake shake;
 
    int score = 0, hull = FULL_HULL, place = 0;
-   int charge = 0, rocketsLeft = 0, rocketFrame = 0; // «Катюша»
+   float charge = 0;    // ladunek superataku
+   float attackEnd = 0; // do tej chwili gry trwa superatak
+   int rocketsLeft = 0, rocketFrame = 0;
+   bool sputnikTurn = false;
+   float bossWounds = 0;    // slabe trafienia, ktore jeszcze nie zlozyly sie na cale
+   bool rammedBoss = false; // taran rani bossa raz na unik
    float freeze = 0, slow = 0; // ile jeszcze sekund gra stoi, a potem zwalnia
    int slowFrame = 0;
    bool titleShown = false, hinted = false;
    int hits = 0, kills = 0, attempts = 1; // do gazety po misji
    float startTime = 0;
-   int mission = 0, startScore = 0, startCharge = 0; // stan z poczatku misji, do powtorki
+   int mission = 0, startScore = 0; // stan z poczatku misji, do powtorki
+   float startCharge = 0;
    float way = 0, flight = 0; // droga i predkosc lotu w glab statku obcych
    int savedScore = 0; // najlepszy wynik tej gry, ktory juz jest w tablicy
    float card = 0; // sekundy, przez ktore plansza misji zaslania gre

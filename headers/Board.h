@@ -2,6 +2,7 @@
 
 // Wyglad rozgrywki: kolaz z tych samych plakatow co intro. Wycinki leza w images/game
 
+#include "Commander.h"
 #include "Poster.h"
 #include <string>
 #include <vector>
@@ -14,6 +15,7 @@ enum Place { MOON, ORBIT, SHIP }; // gdzie toczy sie misja
 struct BoardArt
 {
     Poster cosmos{"game/cosmos.jpg"}, earth{"game/earth.png"}, sputnik{"game/sputnik.png"};
+    CommanderArt commanders;
     Poster ship{"game/ship.png"}, bullet{"game/bullet.png"};
     Poster rocks[3] = {{"game/rock1.png"}, {"game/rock2.png"}, {"game/rock3.png"}};
     Poster crew{"intro/crew.png"}, pilots{"intro/pilots.png"};
@@ -152,18 +154,20 @@ inline void drawHud(RenderTarget &target, const Font &font, int score, int hull,
 }
 
 // Ladunek «Катюши» pod stanem kadluba; charge 0-1
-inline void drawCharge(RenderTarget &target, const Font &font, float charge, float t)
+inline void drawCharge(RenderTarget &target, const Font &font, const CommanderArt &art, int commander, float charge, bool active, float t)
 {
-    const bool ready = charge >= 1;
-    const bool blink = ready && fmod(t, 0.6f) < 0.3f;
-    drawPolygon(target, {{0, 70}, {346, 68}, {330, 110}, {0, 114}}, INK);
-    drawPolygon(target, {{0, 70}, {336, 68}, {322, 104}, {0, 108}}, blink ? GOLD : CREAM);
-    drawLabel(target, font, "«КАТЮША»", 18, 14, 77, ready ? DARK_RED : INK);
+    const float x = 92;
+    const bool ready = charge >= 1 && !active;
+    const bool blink = active || (ready && fmod(t, 0.6f) < 0.3f);
+    drawPolygon(target, {{x, 70}, {x + 346, 68}, {x + 330, 110}, {x, 114}}, INK);
+    drawPolygon(target, {{x, 70}, {x + 336, 68}, {x + 322, 104}, {x, 108}}, blink ? GOLD : CREAM);
+    drawLabel(target, font, string("«") + COMMANDERS[commander].attackName + "»", 18, x + 18, 77, ready || active ? DARK_RED : INK);
     if (ready)
-        drawLabel(target, font, "E - ОГОНЬ!", 18, 150, 77, DARK_RED);
+        drawLabel(target, font, "E - ОГОНЬ!", 18, x + 160, 77, DARK_RED);
     else
         for (int i = 0; i < 10; i++)
-            drawStar(target, 160 + i * 16, 89, 9, charge * 10 >= i + 1 ? RED : Color(170, 152, 112));
+            drawStar(target, x + 166 + i * 16, 89, 9, charge * 10 >= i + (active ? 0.01f : 1) ? RED : Color(170, 152, 112));
+    art.drawFace(target, commander, 10, 74, 78);
 }
 
 // Luk wokol statku pokazuje, ile brakuje do nastepnego uniku; part 0-1
@@ -181,7 +185,7 @@ inline void drawDashRing(RenderTarget &target, float x, float y, float part)
 }
 
 // Haslo przed salwa: wstega przecina plansze, gdy gra stoi; t 0-1
-inline void drawSalvoTitle(RenderTarget &target, const Font &font, float t)
+inline void drawSuperTitle(RenderTarget &target, const Font &font, const string &name, float t)
 {
     const float slide = (1 - easeOut(t / 0.3f)) * (W + 100), y = 400;
     drawPolygon(target, {{-20, -20}, {W + 20, -20}, {W + 20, H + 20}, {-20, H + 20}}, Color(INK.r, INK.g, INK.b, 120));
@@ -190,8 +194,8 @@ inline void drawSalvoTitle(RenderTarget &target, const Font &font, float t)
     for (float edge : {-48.f, 94.f})
         drawPolygon(target, {{-40 - slide, y + edge}, {W + 40 - slide, y + edge - 50}, {W + 40 - slide, y + edge - 36}, {-40 - slide, y + edge + 14}}, GOLD);
     const float drift = slide + t * 40;
-    drawLabel(target, font, "КАТЮША!", 96, W / 2 + drift + 5, y - 56, INK, 0.5);
-    drawLabel(target, font, "КАТЮША!", 96, W / 2 + drift, y - 61, CREAM, 0.5);
+    drawLabel(target, font, name + "!", 96, W / 2 + drift + 5, y - 56, INK, 0.5);
+    drawLabel(target, font, name + "!", 96, W / 2 + drift, y - 61, CREAM, 0.5);
     for (int side : {-1, 1})
         for (int i = 0; i < 2; i++)
             drawStar(target, W / 2 + drift + side * (360 + i * 100), y + 5 - side * 8, 34 - i * 8, GOLD);
@@ -385,4 +389,25 @@ inline void drawGameOver(RenderTarget &target, const Font &font, const BoardArt 
     const char *const items[2][2] = {{"ЕЩЁ РАЗ!", "Try the mission again"}, {"В МЕНЮ", "Quit to menu"}};
     for (int i = 0; i < 2; i++)
         drawChoice(target, font, items[i][0], items[i][1], x, 486 + i * 104, 190, i == selected);
+}
+
+// Tarcza: obrecz z krecacymi sie gwiazdami; pod koniec mruga
+inline void drawShield(RenderTarget &target, float x, float y, float r, float left, float t)
+{
+    if (left < 1 && fmod(left, 0.2f) < 0.1f)
+        return;
+    drawGlow(target, x, y, r * 1.25f, Color(70, 100, 120));
+    CircleShape ring(r, 60);
+    ring.setOrigin(r, r);
+    ring.setPosition(x, y);
+    ring.setFillColor(Color(CREAM.r, CREAM.g, CREAM.b, 36));
+    ring.setOutlineColor(CREAM);
+    ring.setOutlineThickness(4);
+    target.draw(ring);
+    for (int i = 0; i < 5; i++)
+    {
+        const float a = t * 2.2f + i * 6.2831853f / 5;
+        drawStar(target, x + cos(a) * r, y + sin(a) * r, 13, INK);
+        drawStar(target, x + cos(a) * r, y + sin(a) * r, 10, RED);
+    }
 }

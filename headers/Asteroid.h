@@ -16,6 +16,7 @@ class Entity
    public:
    float x,y,dx,dy,R,angle;
    bool life;
+   float wounds = 0; // slabe trafienia zbieraja sie, az razem dadza cale
    std::string name;
    Animation anim;
 

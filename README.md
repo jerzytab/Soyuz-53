@@ -24,18 +24,30 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 - The last boss is the heart of the ship, a star of five engines. It spins them like a windmill, sends them flying across the board and sweeps it with two beams. In the end its shield cracks and the burning Star of Bethlehem comes out.
 - Beat it and you see how humanity won the war: an animated ending in four scenes made of wartime posters, with a waving banner of victory.
 - Each boss is worth 500 extra points.
-- The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting a boss 35%. At 0% the game is over, but you can try the same mission again. You get back the score and the Katyusha charge you started it with.
+- The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting a boss 35%. At 0% the game is over, but you can try the same mission again. You get back the score and the super attack charge you started it with.
 - After each won mission the front page of *Pravda* spins onto the screen, with your score and a photo of the battle. The headline, the article and the stamp depend on how well you did.
 - Every mission has its own animated story before it. Each one plays once per launch, Enter jumps to the next scene and Esc skips the rest.
-- Play opens the mission list. At first only the Moon is open. Beating a boss unlocks the next mission for good.
+- Play opens the mission list, and then the choice of a commander. At first only the Moon is open. Beating a boss unlocks the next mission for good.
 - The crew repairs 25% after each wave, and the whole hull before each boss and each mission.
 - Dodge with a short dash. Nothing can hurt the ship during it, and the ring around the ship shows when the next one is ready.
-- Accurate shots charge the Katyusha. A full charge launches 12 homing rockets and sweeps enemy bullets off the board.
+- After the mission you choose a commander. Each one has a different shot, ship and super attack, which accurate shots charge:
+
+| Commander | Shot | Ship | Super attack |
+| --- | --- | --- | --- |
+| **СОКОЛ** (Falcon) | Single and accurate | No weak spots | *Katyusha*: 12 homing rockets |
+| **МОЛНИЯ** (Lightning) | Rapid, but weak | Dodges twice as often and rams enemies with the dodge, takes 25% more damage | *Afterburner*: everything else slows down for 4 seconds |
+| **БРОНЯ** (Armour) | Slow and heavy, goes through enemies | Takes a third less damage, but is slow | *Shield*: sends bullets back at the enemy for 5 seconds |
+| **ИСКРА** (Spark) | Three bullets in a fan, short range | Takes 20% less damage, because it has to get close | *Sputnik*: two satellites fire for 8 seconds |
+
 - Mission control (ЦУП) reports on the radio when you do well, and when you do not.
 - Songs from the era play one after another in random order. Each boss has its own: *Whirlwinds of Danger* on the Moon, *March of the Enthusiasts* in orbit and *The Sacred War* in the last fight.
-- The 10 best scores are kept in `leaderboard_score.txt` next to the game, and unlocked missions in `progress.txt`. One game takes one place on the list, however many times you try a mission again.
+- The 10 best scores are kept, with the commander who earned them, in `leaderboard_score.txt` next to the game, and unlocked missions in `progress.txt`. One game takes one place on the list, however many times you try a mission again.
 
 Captions are in Russian with English subtitles.
+
+| Choosing a commander |
+| --- |
+| ![Posters of the four commanders](docs/commanders.jpg) |
 
 | The Moon | Lunar Tsar |
 | --- | --- |
@@ -81,13 +93,13 @@ Options are saved in `settings.txt` next to the game.
 | Key | In the menu | In the game |
 | --- | --- | --- |
 | ↑ / ↓ | Choose an option or a mission | Choose an option in the pause and after losing |
-| ← / → | Change a value in the options | |
+| ← / → | Change a value in the options, choose a commander | |
 | Enter | Select | Next intro scene, skip the mission title, select in the pause and after losing, back to the menu after winning |
 | W | | Fly forward |
 | A / D | | Turn left / right |
 | Left mouse button | | Shoot |
 | Space | | Dodge forward, or sideways with A / D |
-| E, right mouse button | | Katyusha salvo, when charged |
+| E, right mouse button | | Super attack, when charged |
 | Esc | Back from the leaderboard and options | Skip the intro, pause |
 | P | | Pause |
 

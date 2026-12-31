@@ -1,9 +1,11 @@
 #pragma once
 
 #include "SFML/Graphics.hpp"
+#include "Commander.h"
 #include "Soviet.h"
 #include <algorithm>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <time.h>
 #include <vector>
@@ -18,22 +20,31 @@ struct ScoreEntry
 {
     int score;
     string date;
+    int commander = 0; // numer od 1; 0 w starych wpisach, sprzed wyboru dowodcy
 };
 
-// Kazda linia pliku to "wynik data", od najlepszego
+// Kazda linia pliku to "wynik data dowodca", od najlepszego
 inline vector<ScoreEntry> loadScores()
 {
     vector<ScoreEntry> scores;
     ifstream file(LEADERBOARD_FILE);
-    ScoreEntry entry;
-    while (file >> entry.score >> entry.date)
+    string line;
+    while (getline(file, line))
+    {
+        ScoreEntry entry;
+        istringstream words(line);
+        if (!(words >> entry.score >> entry.date))
+            continue;
+        if (!(words >> entry.commander) || entry.commander < 0 || entry.commander > COMMANDER_COUNT)
+            entry.commander = 0;
         scores.push_back(entry);
+    }
     return scores;
 }
 
 // Zwraca miejsce w tablicy (od 1) albo 0, gdy wynik sie nie zmiescil.
 // earlier: najlepszy zapisany wynik tej samej gry; nowy zastepuje go tylko wtedy, gdy jest wyzszy
-inline int saveScore(int score, int earlier = 0)
+inline int saveScore(int score, int earlier = 0, int commander = 0)
 {
     if (score <= earlier)
         return 0;
@@ -53,18 +64,18 @@ inline int saveScore(int score, int earlier = 0)
     if (place > LEADERBOARD_SIZE)
         return 0;
 
-    scores.insert(spot, ScoreEntry{score, date});
+    scores.insert(spot, ScoreEntry{score, date, commander});
     if (scores.size() > LEADERBOARD_SIZE)
         scores.resize(LEADERBOARD_SIZE);
 
     ofstream file(LEADERBOARD_FILE);
     for (auto &e : scores)
-        file << e.score << " " << e.date << "\n";
+        file << e.score << " " << e.date << " " << e.commander << "\n";
     return place;
 }
 
 // Wiersze tabeli na kartce szerokosci width
-inline void drawLeaderboard(RenderTarget &target, const Font &font, const vector<ScoreEntry> &scores, float width)
+inline void drawLeaderboard(RenderTarget &target, const Font &font, const CommanderArt &art, const vector<ScoreEntry> &scores, float width)
 {
     if (scores.empty())
         drawLabel(target, font, "ПОКА НЕТ РЕКОРДОВ", 30, 50, 330, DARK_RED);
@@ -82,7 +93,13 @@ inline void drawLeaderboard(RenderTarget &target, const Font &font, const vector
         else if (i > 1)
             drawPolygon(target, {{40, y - 8}, {width - 40, y - 8}, {width - 40, y - 6}, {40, y - 6}}, SAND);
         drawLabel(target, font, to_string(i + 1) + ".", 28, 95, y, color, 1);
-        drawLabel(target, font, to_string(scores[i].score), 28, width * 0.46f, y, color, 1);
+        drawLabel(target, font, to_string(scores[i].score), 28, width * 0.36f, y, color, 1);
+        if (scores[i].commander > 0)
+        {
+            art.drawFace(target, scores[i].commander - 1, width * 0.36f + 24, y + 1, 34);
+            if (width > 700)
+                drawLabel(target, font, COMMANDERS[scores[i].commander - 1].name, 22, width * 0.36f + 74, y + 4, color);
+        }
         drawLabel(target, font, scores[i].date, 28, width - 50, y, color, 1);
     }
 }

@@ -16,6 +16,8 @@ class player: public Entity
 {
    public:
    bool thrust = false;
+   float power = 0.2f, maxSpeed = 15; // ciag silnika i najwieksza predkosc
+   bool ghosts = false;    // smuga zostaje tez bez uniku
    vector<Vector3f> trail; // x, y i kat z ostatnich klatek uniku
 
    player()
@@ -33,22 +35,22 @@ class player: public Entity
 
    void update()
    {
+     if (dashFrames>0 || ghosts)
+        trail.push_back(Vector3f(x,y,angle));
      if (dashFrames>0)
       { dashFrames--;
-        trail.push_back(Vector3f(x,y,angle));
         x+=dashX;
         y+=dashY; }
-     else if (!trail.empty())
+     if (trail.size()>12 || (!trail.empty() && dashFrames==0 && !ghosts))
         trail.erase(trail.begin());
 
      if (thrust)
-      { dx+=cos(angle*DEGTORAD)*0.2;
-        dy+=sin(angle*DEGTORAD)*0.2; }
+      { dx+=cos(angle*DEGTORAD)*power;
+        dy+=sin(angle*DEGTORAD)*power; }
      else
       { dx*=0.99;
         dy*=0.99; }
 
-    int maxSpeed=15;
     float speed = sqrt(dx*dx+dy*dy);
     if (speed>maxSpeed)
      { dx *= maxSpeed/speed;

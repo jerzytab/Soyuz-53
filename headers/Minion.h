@@ -54,10 +54,11 @@ class minion: public Entity
      scale = anim.sprite.getScale().y;
    }
 
-   void hurt()
+   void hurt(float power)
    {
      flash = 5;
-     health--;
+     for (wounds += power; wounds >= 1 && health > 0; wounds--)
+       health--;
    }
 
    void update()

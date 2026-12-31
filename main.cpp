@@ -13,6 +13,7 @@
 #include "headers/Leaderboard.h"
 #include "headers/Game.h"
 #include "headers/MissionScreen.h"
+#include "headers/CommanderScreen.h"
 #include "headers/Progress.h"
 
 using namespace std;
@@ -24,7 +25,7 @@ View menuView(Vector2u size)
     return fitView(size, max(960.f, 720.f * size.x / size.y), 720);
 }
 
-// Wspolna petla rekordow, opcji i wyboru misji; drawContent dostaje szerokosc kartki.
+// Wspolna petla rekordow, opcji i wyboru; drawContent dostaje szerokosc kartki, a bez tytulu rysuje caly ekran.
 // Zwraca true, gdy gracz zatwierdzil wybor Enterem (tylko z choice)
 bool showScreen(RenderWindow &window, Sounds &sounds, const string &title, const string &subtitle,
                 const function<void(const Font &, float)> &drawContent,
@@ -53,7 +54,8 @@ bool showScreen(RenderWindow &window, Sounds &sounds, const string &title, const
             else if (pressKey)
                 pressKey(event.key.code);
         }
-        drawScreen(window, font, art, title, subtitle, clock.getElapsedTime().asSeconds());
+        if (!title.empty())
+            drawScreen(window, font, art, title, subtitle, clock.getElapsedTime().asSeconds());
         drawContent(font, sheetWidth(window));
         sounds.music.update();
         sounds.music.draw(window);
@@ -66,8 +68,9 @@ bool showScreen(RenderWindow &window, Sounds &sounds, const string &title, const
 void showLeaderboard(RenderWindow &window, Sounds &sounds)
 {
     const vector<ScoreEntry> scores = loadScores();
+    const CommanderArt art;
     showScreen(window, sounds, "РЕКОРДЫ", "LEADERBOARD",
-               [&](const Font &font, float width) { drawLeaderboard(window, font, scores, width); });
+               [&](const Font &font, float width) { drawLeaderboard(window, font, art, scores, width); });
 }
 
 // Zmiany slychac od razu, zapis przy wyjsciu z ekranu
@@ -117,6 +120,25 @@ int chooseMission(RenderWindow &window, Sounds &sounds)
     return chosen ? selected : -1;
 }
 
+// Zmienia commander; false, gdy gracz sie cofnal
+bool chooseCommander(RenderWindow &window, Sounds &sounds, int &commander)
+{
+    const CommanderArt art;
+    Clock clock;
+    auto pressKey = [&](Keyboard::Key key)
+    {
+        const int step = (key == Keyboard::Right) - (key == Keyboard::Left);
+        if (step == 0)
+            return;
+        commander = (commander + step + COMMANDER_COUNT) % COMMANDER_COUNT;
+        sounds.key.play();
+    };
+    return showScreen(window, sounds, "", "", [&](const Font &font, float)
+    {
+        drawCommanders(window, font, art, commander, clock.getElapsedTime().asSeconds());
+    }, pressKey, true);
+}
+
 int main()
 {
     srand(time(0));
@@ -141,6 +163,7 @@ int main()
     sounds.setVolume(settings.sounds());
     sounds.music.setVolume(settings.music());
     sounds.sputnik.play();
+    int commander = 0; // ostatnio wybrany
 
     while (window.isOpen())
     {
@@ -161,9 +184,12 @@ int main()
                 {
                 case 0:
                 {
+                    // Esc przy dowodcy wraca do misji
                     int mission = chooseMission(window, sounds);
-                    if (mission >= 0)
-                        Game(window, sounds, settings).run(mission);
+                    while (mission >= 0 && !chooseCommander(window, sounds, commander) && window.isOpen())
+                        mission = chooseMission(window, sounds);
+                    if (mission >= 0 && window.isOpen())
+                        Game(window, sounds, settings, commander).run(mission);
                     window.setView(screen);
                     break;
                 }
