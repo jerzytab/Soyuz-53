@@ -104,7 +104,7 @@ class StarBoss: public Boss
        float dx = (px - x) / (a + margin), dy = (py - middle) / (b + margin);
        return dx * dx + dy * dy < 1;
      };
-     return alive() && (inside(y, 138, 52) || (act == 2 && inside(y - 80, 58, 95)));
+     return alive() && (inside(y, act == 0 ? 138 : 158, 52) || (act == 2 && inside(y - 80, 58, 95)));
    }
 
    void draw(RenderTarget &target, const BoardArt &art) const override
@@ -119,14 +119,21 @@ class StarBoss: public Boss
 
      const Color tint = flash > 0 ? Color(255, 130, 110) : Color::White;
      const bool unmasking = move == Changing && act == 1;
-     if (act < 2 && !unmasking)
+     if (look() == 0)
      {
        drawSaucer(target, saucer, x, y, SCALE, tilt, age / 60.f, tint);
+       return;
+     }
+     if (act < 2 && !unmasking) // rozpalony taran z klinami na brzegu
+     {
+       drawPart(target, art.saucerRam, IntRect(0, 0, art.saucerRam.width(), art.saucerRam.height()), x, y, tilt, tint);
+       drawGlow(target, x, y + 14, 130 + 14 * sin(age * 0.2f), Color(90, 26, 12));
        return;
      }
 
      // Trzeci akt: kopula odpadla, a spod niej wyszla maska
      float out = unmasking ? min(1.f, timer / 70.f) : 1;
+     art.halo.drawMiddle(target, x, y - 95 * out, 0.52f * out, age * 0.6f);
      Sprite face(mask.texture);
      face.setOrigin(mask.width() / 2, mask.height());
      face.setPosition(x, y + 40);
@@ -139,14 +146,14 @@ class StarBoss: public Boss
        Vector2f eye = face.getTransform().transformPoint(mask.width() / 2 + 3 + side * 53, mask.height() / 2 - 84);
        drawGlow(target, eye.x, eye.y, 20, Color(235 * out, 45 * out, 15 * out));
      }
-     drawPart(target, saucer, IntRect(0, DOME, saucer.width(), saucer.height() - DOME), x, y, tilt, tint);
+     drawPart(target, art.saucerBurnt, IntRect(0, 0, art.saucerBurnt.width(), art.saucerBurnt.height()), x, y, tilt, tint);
      if (unmasking)
-       drawPart(target, saucer, IntRect(0, 0, saucer.width(), DOME), x + timer * 2.5f, y - timer * 5.f, tilt + timer * 5, tint);
+       drawPart(target, art.saucerRam, IntRect(0, 0, art.saucerRam.width(), DOME), x + timer * 2.5f, y - timer * 5.f, tilt + timer * 5, tint);
    }
 
    private:
    static constexpr float SCALE = 0.42f;
-   static const int DOME = 180; // tyle pikseli od gory obrazka zajmuje kopula
+   static const int DOME = 350; // tyle pikseli od gory obrazka tarana zajmuje kopula
    static const int CHARGE_AIM = 45, CHARGE_START = 105; // koniec celowania i poczatek szarzy
    static constexpr float OUTSIDE = 175;
    static const int CHANGE_TIME = 120;
@@ -156,7 +163,7 @@ class StarBoss: public Boss
    // Trzyma sie nad gola; limit to najwieksza predkosc w bok
    void hover(float overX, float playerY, float limit)
    {
-     float goalX = min(W - 170, max(170.f, overX)), goalY = min(330.f, max(act == 2 ? 210.f : 150.f, playerY - 330));
+     float goalX = min(W - 170, max(170.f, overX)), goalY = min(330.f, max(act == 2 ? 235.f : 150.f, playerY - 330));
      speedX += (max(-limit, min(limit, (goalX - x) * 0.03f)) - speedX) * 0.06f;
      x += speedX;
      y += max(-2.f, min(2.f, (goalY - y) * 0.03f)) + sin(age * 0.05f) * 0.5f;
@@ -165,7 +172,7 @@ class StarBoss: public Boss
 
    Move chooseAttack(float playerX, float playerY, int helpers)
    {
-     const vector<Move> pools[ACTS] = {{Beam, Rocks, Volley}, {Charge, Call, Volley, Beam}, {Ring, Sweep, Call, Charge}};
+     const vector<Move> pools[] = {{Beam, Rocks, Volley}, {Charge, Call, Volley, Beam}, {Ring, Sweep, Call, Charge}};
      pickAttack(pools[act], helpers);
      if (last == Beam)
        aimBeam(playerX, playerY);

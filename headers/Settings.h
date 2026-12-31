@@ -19,9 +19,9 @@ const char *const DIFFICULTY_NAMES[3][2] = {
     {"ТРУДНАЯ", "Hard"},
 };
 const float DIFFICULTY_ASTEROIDS[3] = {0.6f, 1, 1.4f}; // mnoznik liczby asteroid
-const int BOSS_STRENGTH[3] = {70, 120, 165};              // tyle trafien wytrzymuje statek obcych
-const int MOON_BOSS_STRENGTH[3] = {47, 72, 85};          // a tyle boss Ksiezyca
-const int HEART_BOSS_STRENGTH[3] = {90, 160, 220};        // i finalowy boss
+const int BOSS_STRENGTH[3] = {125, 220, 290};              // tyle trafien wytrzymuje statek obcych
+const int MOON_BOSS_STRENGTH[3] = {75, 110, 135};          // a tyle boss Ksiezyca
+const int HEART_BOSS_STRENGTH[3] = {175, 320, 420};        // i finalowy boss
 
 const char *const SETTING_NAMES[][2] = {
     {"МУЗЫКА", "Music"},

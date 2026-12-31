@@ -56,6 +56,7 @@ const int FULL_CHARGE = 100;    // superatak laduje sie celnymi strzalami
 const int HIT_CHARGE = 4;
 const int BOSS_CHARGE = 2;      // w bossa trudno nie trafic
 const float ROCK_TOUGHNESS = 0.6f; // slabszy pocisk musi trafic duza asteroide dwa razy
+const int ACT_REPAIR = 25;      // a tyle po kazdym akcie bossa
 const int RAM_POWER = 4;        // taran w bossa
 const float NOSE = 40;           // od srodka statku do lufy
 const float POP = 1.4f;          // o tyle dym trafienia jest wiekszy od pocisku
@@ -997,7 +998,7 @@ class Game
    {
      if (boss->move == Boss::Beam || boss->move == Boss::Sweep || boss->move == Boss::Ring || boss->move == Boss::Spiral)
        sounds.saucer.play();
-     if (boss->move == Boss::Charge || boss->move == Boss::Spin || boss->move == Boss::Lanes)
+     if (boss->move == Boss::Charge || boss->move == Boss::Spin || boss->move == Boss::Lanes || boss->move == Boss::Comet)
        sounds.alarm.play();
      if (boss->move == Boss::Volley || boss->move == Boss::Call || boss->move == Boss::Rocks || boss->move == Boss::Stomp)
        sounds.count.play();
@@ -1029,6 +1030,7 @@ class Game
    void changeAct()
    {
      clearEnemies();
+     hull = min(FULL_HULL, hull + ACT_REPAIR);
      stopTime(0.25f);
      shake.hit(ScreenShake::MAX_SHAKE);
      sounds.saucer.stop();
@@ -1166,7 +1168,7 @@ class Game
      const bool attacking = attackLeft() > 0;
      drawCharge(window, font, art.commanders, commander, attacking ? attackLeft() / who.attackSeconds : charge / FULL_CHARGE, attacking, now);
      if (bossHere())
-       drawBossHealth(window, font, boss->name(), float(boss->health) / boss->maxHealth);
+       drawBossHealth(window, font, boss->name(), float(boss->health) / boss->maxHealth, boss->acts);
      else
        drawWave(window, font, wave + 1, WAVE_COUNT);
      dispatch.draw(window, font, art.crew, art.pilots);

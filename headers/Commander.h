@@ -65,7 +65,7 @@ const Commander COMMANDERS[COMMANDER_COUNT] = {
      {"Таранит врагов уклонением, но корпус тонкий", "Dodges often and rams enemies, but the hull is thin"},
      {"Всё вокруг замедляется на 4 секунды", "Everything else slows down for 4 seconds"},
      {1, 5, 5, 1}, Color(232, 160, 36), 1, IntRect(104, -4, 274, 274),
-     {0.09f, 0.5f, 1, 0, 16, 0, 0, 0.4f, 4, 9, 1.35f}, 0.6f, true, 1.25f, 0.24f, 17,
+     {0.09f, 0.62f, 1, 0, 16, 0, 0, 0.4f, 4, 9, 1.35f}, 0.6f, true, 1.25f, 0.24f, 17,
      AFTERBURN, "ФОРСАЖ", {"«ФОРСАЖ» ГОТОВ!", "Afterburner is ready! Press E"}, 4},
     {"БРОНЯ", "Armour",
      {"Снаряд: самый сильный, но летит недалеко", "Heavy shell: the strongest, but the shortest range"},

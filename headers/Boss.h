@@ -31,6 +31,7 @@ class Boss
      Spiral,  // pociski z wirujacych silnikow
      Spin,    // wiatrak: silniki wysuwaja sie i wiruja
      Lanes,   // silniki przelatuja przez plansze kilkoma pasami
+     Comet,   // gwiazda przelatuje przez plansze jak kometa
      Changing, Falling, Gone
    };
 
@@ -46,7 +47,7 @@ class Boss
      const char *russian, *english;
    };
 
-   Boss(int strength, float x, float y) : health(strength), maxHealth(strength), x(x), y(y) {}
+   Boss(int strength, float x, float y, int acts = 3) : acts(acts), health(strength), maxHealth(strength), x(x), y(y) {}
    virtual ~Boss() {}
 
    // helpers: ilu mini przeciwnikow jest juz na planszy. Zwraca true, gdy zaczyna sie nowy ruch
@@ -65,7 +66,7 @@ class Boss
      health--;
      if (health == 0)
        enter(Falling);
-     else if (health * ACTS <= maxHealth * (ACTS - 1 - act))
+     else if (health * acts <= maxHealth * (acts - 1 - act))
        enter(Changing);
      return true;
    }
@@ -79,7 +80,7 @@ class Boss
      float dx = px - muzzle().x, dy = py - muzzle().y;
      for (int i = 0; beamOn() && i < beams(); i++)
      {
-       float angle = aim + i * HALF_TURN;
+       float angle = aim + i * 2 * HALF_TURN / beams();
        float side = dx * cos(angle) - dy * sin(angle), along = dx * sin(angle) + dy * cos(angle);
        if (along > 0 && fabs(side) < 14 + (BEAM_HALF - 14) * along / BEAM_LENGTH + radius)
          return true;
@@ -87,11 +88,11 @@ class Boss
      return false;
    }
 
-   static const int ACTS = 3;
+   const int acts;
 
    Move move = Arriving;
    int health, maxHealth;
-   int act = 0; // 0-2
+   int act = 0; // od 0 do acts - 1
    float x, y, tilt = 0;
    vector<Order> orders; // rozkazy z ostatniej klatki
    bool slams = false;   // w tej klatce uderzyl w grunt
@@ -101,11 +102,15 @@ class Boss
    static constexpr float SWEEP_ANGLE = 1;
    static const int SWEEP_TIME = 150;
    static const int BEAM_WARNING = 60;
+   static const int LOOK_CHANGE = 60;
    static constexpr float BEAM_LENGTH = 1600;
    static constexpr float BEAM_HALF = 150;
 
    virtual Vector2f muzzle() const = 0; // skad swieci snop
-   virtual int beams() const { return 1; } // drugi swieci w przeciwna strone
+   virtual int beams() const { return 1; } // rozchodza sie rowno dookola
+
+   // Akt, ktorego wyglad teraz rysowac: nowy wychodzi spod wybuchow w polowie przemiany
+   int look() const { return act + (move == Changing && timer > LOOK_CHANGE); }
 
    bool enter(Move next)
    {
@@ -170,7 +175,7 @@ class Boss
    void drawAimed(RenderTarget &target, const Poster &beam) const
    {
      for (int i = 0; i < beams(); i++)
-       drawOneBeam(target, beam, aim + i * HALF_TURN);
+       drawOneBeam(target, beam, aim + i * 2 * HALF_TURN / beams());
      drawGlow(target, muzzle().x, muzzle().y, 90, beamOn() ? Color(220, 200, 120) : Color(170, 40, 20));
    }
 

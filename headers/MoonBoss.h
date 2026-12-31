@@ -1,7 +1,7 @@
 #pragma once
 
 // Boss Ksiezyca: carowie na trojglowym wielbladzie i gwiazda, ktora ich prowadzi.
-// Chodzi po gruncie, a w ostatnim akcie unosi go gwiazda
+// Chodzi po gruncie, w drugim akcie plonie i galopuje, a w ostatnim unosi go gwiazda
 
 #include "Boss.h"
 
@@ -65,9 +65,10 @@ class MoonBoss: public Boss
 
      // Kiwa sie na nogach jak wycinanka na patyku; obrot wokol kopyt
      const bool walking = lift < 6 && fabs(speed) > 0.3f;
-     Sprite body(art.king.texture);
+     const Poster &picture = look() == 0 ? art.king : look() == 1 ? art.kingFire : art.kingNight;
+     Sprite body(picture.texture);
      const float scale = 2 * HALF / art.king.height();
-     body.setOrigin(art.king.width() / 2, art.king.height());
+     body.setOrigin(picture.width() / 2, picture.height());
      body.setPosition(x, y + HALF + 4 - (walking ? fabs(sin(age * 0.16f)) * 7 : 0));
      body.setScale(-facing * scale, scale * (move == Stomp && timer < STOMP_JUMP ? 1 - 0.14f * min(1.f, timer / 30.f) : 1));
      body.setRotation(tilt + (walking ? sin(age * 0.16f) * 3 : 0));
@@ -79,7 +80,9 @@ class MoonBoss: public Boss
      drawGlow(target, starX, starY, 95 + 12 * sin(age * 0.1f), Color(150, 115, 40));
      if (act == 2) // gwiazda trzyma go na promieniu
        drawPolygon(target, {{starX - 5, starY}, {starX + 5, starY}, {x + 70, y - 90}, {x - 70, y - 90}}, Color(CREAM.r, CREAM.g, CREAM.b, 60));
-     art.star.drawMiddle(target, starX, starY, 0.5f, age * 1.5f);
+     if (look() == 2)
+       art.halo.drawMiddle(target, starX, starY, 0.3f + 0.02f * sin(age * 0.2f), -age * 0.8f);
+     art.star.drawMiddle(target, starX, starY, look() == 2 ? 0.62f : 0.5f, age * 1.5f);
    }
 
    private:
@@ -168,7 +171,7 @@ class MoonBoss: public Boss
 
    Move chooseAttack(float playerX, float playerY, int helpers)
    {
-     const vector<Move> pools[ACTS] = {{Volley, Stomp, Call}, {Charge, Beam, Stomp, Volley}, {Ring, Sweep, Rocks, Stomp}};
+     const vector<Move> pools[] = {{Volley, Stomp, Call}, {Charge, Beam, Stomp, Volley}, {Ring, Sweep, Rocks, Stomp}};
      pickAttack(pools[act], helpers);
      if (last == Beam)
        aimBeam(playerX, playerY);

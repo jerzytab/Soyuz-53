@@ -30,6 +30,10 @@ struct BoardArt
     Poster moon{"game/moon.png"}, king{"game/king.png"}, star{"game/star.png"}; // Ksiezyc
     Poster wall{"game/wall.png", true}, wheel{"game/wheel.png"}, core{"game/core.png"}, motor{"game/motor.png"}; // wnetrze statku
     Poster scrap[3] = {{"game/wheel.png"}, {"game/scrap1.png"}, {"game/scrap2.png"}}; // zlom zamiast asteroid
+    Poster kingFire{"bosses/king_fire.png"}, kingNight{"bosses/king_night.png"}, halo{"bosses/halo.png"}; // bossowie w dalszych aktach
+    Poster saucerRam{"bosses/saucer_ram.png"}, saucerBurnt{"bosses/saucer_burnt.png"};
+    Poster spikes{"bosses/spikes.png"}, coreHot{"bosses/core_hot.png"}, motorHot{"bosses/motor_hot.png"};
+    Poster corona{"bosses/corona.png"}, starFace{"bosses/star_face.png"}, comet{"bosses/comet.png"};
     Poster hero{"menu/cosmonaut.png"}, bomber{"intro/bomber.png"}, march{"intro/march.jpg"}; // zwyciestwo
 };
 
@@ -252,15 +256,18 @@ inline void drawWave(RenderTarget &target, const Font &font, int wave, int waves
     drawLabel(target, font, "ВОЛНА " + to_string(wave) + "/" + to_string(waves), 26, W - 26, 9, INK, 1);
 }
 
-inline void drawBossHealth(RenderTarget &target, const Font &font, const string &name, float part)
+inline void drawBossHealth(RenderTarget &target, const Font &font, const string &name, float part, int acts)
 {
     const bool tight = utf8(name).getSize() > 11; // dluga nazwa weszlaby na pasek
     drawCorner(target, 500);
     drawLabel(target, font, name, tight ? 19 : 22, W - 462, tight ? 14 : 12, RED);
     drawPolygon(target, {{W - 262, 12}, {W - 22, 12}, {W - 22, 40}, {W - 262, 40}}, INK);
     drawPolygon(target, {{W - 258, 16}, {W - 258 + 232 * part, 16}, {W - 258 + 232 * part, 36}, {W - 258, 36}}, RED);
-    for (int i = 1; i < 3; i++) // granice aktow
-        drawPolygon(target, {{W - 260 + 232 * i / 3.f, 16}, {W - 256 + 232 * i / 3.f, 16}, {W - 256 + 232 * i / 3.f, 36}, {W - 260 + 232 * i / 3.f, 36}}, CREAM);
+    for (int i = 1; i < acts; i++) // granice aktow
+    {
+        const float border = W - 258 + 232.f * i / acts;
+        drawPolygon(target, {{border - 2, 16}, {border + 2, 16}, {border + 2, 36}, {border - 2, 36}}, CREAM);
+    }
 }
 
 // Pozycja do wyboru: pasek papieru ze srodkiem w x, wybrany jest zloty z gwiazda
