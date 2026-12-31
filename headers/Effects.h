@@ -12,8 +12,9 @@
 using namespace std;
 using namespace sf;
 
-const Color ROCK_LIGHT(184, 170, 152);
-const Color ROCK_DARK(96, 92, 100);
+// Kolory skrawkow papieru z asteroid
+const Color ROCK_LIGHT = CREAM;
+const Color ROCK_DARK(150, 140, 62);
 
 struct Particle
 {
@@ -22,6 +23,14 @@ struct Particle
     int age, lifetime;
     bool star; // gwiazdka albo trojkatny odlamek
     Color color;
+};
+
+// Kolczasty rozblysk, ktory rosnie i znika jak wycinanka
+struct Burst
+{
+    Vector2f position;
+    float angle, size;
+    int age;
 };
 
 inline float randomBetween(float a, float b)
@@ -35,6 +44,7 @@ class Explosions
    // power: 1 to duza asteroida; shard - kolor odlamkow
    void add(float x, float y, float power, Color shardLight, Color shardDark)
    {
+     bursts.push_back({Vector2f(x, y), randomBetween(0, 360), 24 + 24 * power, 0});
      int shards = 16 * power, stars = 10 * power;
      for (int i = 0; i < shards + stars; i++)
      {
@@ -57,6 +67,11 @@ class Explosions
 
    void update()
    {
+     for (Burst &b : bursts)
+       b.age++;
+     while (!bursts.empty() && bursts.front().age >= BURST_LIFE)
+       bursts.erase(bursts.begin());
+
      for (size_t i = 0; i < particles.size();)
      {
        Particle &p = particles[i];
@@ -77,6 +92,28 @@ class Explosions
    void draw(RenderTarget &target) const
    {
      VertexArray shapes(Triangles);
+     for (const Burst &b : bursts)
+     {
+       float grow = easeOut(b.age / 7.f), hole = max(0.f, (b.age - 7.f) / (BURST_LIFE - 7));
+       auto layer = [&](float scale, Color color)
+       {
+         const int corners = 22;
+         auto corner = [&](int i, float inner)
+         {
+           float a = (b.angle + i * 360.f / corners) * DEGTORAD;
+           float r = b.size * grow * (i % 2 ? 0.55f : i % 4 ? 0.85f : 1);
+           r = inner < 0 ? r * scale : min(r * scale, b.size * inner);
+           return Vertex(b.position + Vector2f(cos(a) * r, sin(a) * r), color);
+         };
+         for (int i = 0; i < corners; i++) // pierscien: srodek wycina sie od wewnatrz
+           for (Vertex v : {corner(i, hole), corner(i, -1), corner(i + 1, -1), corner(i, hole), corner(i + 1, -1), corner(i + 1, hole)})
+             shapes.append(v);
+       };
+       layer(1.1f, INK);
+       layer(1, RED);
+       layer(0.72f, GOLD);
+       layer(0.42f, CREAM);
+     }
      for (const Particle &p : particles)
      {
        float left = 1 - float(p.age) / p.lifetime;
@@ -101,7 +138,9 @@ class Explosions
    }
 
    private:
+   static const int BURST_LIFE = 18;
    vector<Particle> particles;
+   vector<Burst> bursts;
 };
 
 class ScreenShake

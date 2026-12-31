@@ -37,8 +37,8 @@ inline float fade(float t, float length, float edge = 0.008f)
 struct Sounds
 {
     SoundBuffer sputnikBuffer, alarmBuffer, radioBuffer, keyBuffer, countBuffer, launchBuffer,
-        hitBuffer, saucerBuffer, projectorBuffer;
-    Sound sputnik, alarm, radio, key, count, launch, hit, saucer, projector;
+        hitBuffer, saucerBuffer, projectorBuffer, bellBuffer;
+    Sound sputnik, alarm, radio, key, count, launch, hit, saucer, projector, bell;
 
     Sounds()
     {
@@ -93,6 +93,14 @@ struct Sounds
             return noise() * (0.08f + 0.6f * exp(-fmod(t, 1 / 16.f) * 160));
         });
 
+        fillBuffer(bellBuffer, 5, [&](float t) // dzwon zalobny
+        {
+            float ring = 0;
+            for (auto part : {Vector2f(0.5f, 0.8f), Vector2f(1, 1.2f), Vector2f(1.19f, 1.6f), Vector2f(1.5f, 2.2f), Vector2f(2, 2.6f), Vector2f(2.74f, 4)})
+                ring += tone(t, 130 * part.x) * exp(-t * part.y);
+            return ring * 0.19f * fade(t, 5, 0.004f);
+        });
+
         attach(sputnik, sputnikBuffer, 18, true);
         attach(alarm, alarmBuffer, 22);
         attach(radio, radioBuffer, 40);
@@ -101,6 +109,7 @@ struct Sounds
         attach(launch, launchBuffer, 90);
         attach(hit, hitBuffer, 85);
         attach(saucer, saucerBuffer, 28);
+        attach(bell, bellBuffer, 80);
         attach(projector, projectorBuffer, 9, true);
     }
 

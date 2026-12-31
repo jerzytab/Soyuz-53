@@ -3,7 +3,7 @@
 // Historia z README zmontowana z plakatow z epoki, potem odliczanie i start.
 // Wycinki leza w images/intro, opis plakatow jest w README
 
-#include "Soviet.h"
+#include "Poster.h"
 #include "Sounds.h"
 #include <string>
 
@@ -12,84 +12,13 @@ using namespace sf;
 
 const float BAND = 610; // od tej wysokosci w dol jest pas z podpisem
 
-struct Poster
-{
-    Texture texture;
-
-    Poster(const string &file, bool repeated = false)
-    {
-        texture.loadFromFile("images/intro/" + file);
-        texture.setSmooth(true);
-        texture.setRepeated(repeated);
-        if (!repeated)
-            texture.generateMipmap();
-    }
-
-    float width() const { return texture.getSize().x; }
-    float height() const { return texture.getSize().y; }
-
-    void draw(RenderTarget &target, float x, float y, float scale, Color color = Color::White) const
-    {
-        Sprite sprite(texture);
-        sprite.setPosition(x, y);
-        sprite.setScale(scale, scale);
-        sprite.setColor(color);
-        target.draw(sprite);
-    }
-
-    // x, y to srodek
-    void drawMiddle(RenderTarget &target, float x, float y, float scale, float angle = 0) const
-    {
-        Sprite sprite(texture);
-        sprite.setOrigin(width() / 2, height() / 2);
-        sprite.setPosition(x, y);
-        sprite.setScale(scale, scale);
-        sprite.setRotation(angle);
-        target.draw(sprite);
-    }
-};
-
 struct StoryArt
 {
-    Poster procession{"procession.jpg"}, march{"march.jpg"}, star{"star.png"};         // Moor
-    Poster field{"field.jpg"}, hand{"hand.png"}, plane{"plane.png"}, beam{"beam.jpg", true}; // Dobrolot
-    Poster saucer{"saucer.png"};                                                       // smiglo i spadochron
-    Poster sky{"sky.jpg"}, bomber{"bomber.png"}, pilots{"pilots.png"}, crew{"crew.png"}; // Klucis
+    Poster procession{"intro/procession.jpg"}, march{"intro/march.jpg"}, star{"intro/star.png"};         // Moor
+    Poster field{"intro/field.jpg"}, hand{"intro/hand.png"}, plane{"intro/plane.png"}, beam{"intro/beam.jpg", true}; // Dobrolot
+    Poster saucer{"intro/saucer.png"};                                                       // smiglo i spadochron
+    Poster sky{"intro/sky.jpg"}, bomber{"intro/bomber.png"}, pilots{"intro/pilots.png"}, crew{"intro/crew.png"}; // Klucis
 };
-
-// Liczba 0-1 stala przez 1/12 s: obraz drga skokami jak stara tasma
-inline float filmNoise(float t, int which)
-{
-    return mt19937(int(t * 12) * 31 + which)() / 4294967296.f;
-}
-
-// Kamera nad plakatem; po zniknieciu obiektu wraca zwykly widok
-class Camera
-{
-    RenderTarget &target;
-    const View normal;
-
-    public:
-    Camera(RenderTarget &target, float x, float y, float zoom, float t, float shake = 1.2f)
-        : target(target), normal(target.getView())
-    {
-        View view = normal;
-        view.setSize(normal.getSize() / zoom);
-        view.setCenter(x + (filmNoise(t, 1) - 0.5f) * 2 * shake, y + (filmNoise(t, 2) - 0.5f) * 2 * shake);
-        target.setView(view);
-    }
-    ~Camera() { target.setView(normal); }
-};
-
-// Dodawane swiatlo: jasne w srodku, gasnie ku brzegowi
-inline void drawGlow(RenderTarget &target, float x, float y, float r, Color color)
-{
-    VertexArray glow(TriangleFan);
-    glow.append(Vertex(Vector2f(x, y), color));
-    for (int i = 0; i <= 40; i++)
-        glow.append(Vertex(Vector2f(x + cos(i * 9 * DEGTORAD) * r, y + sin(i * 9 * DEGTORAD) * r), Color::Black));
-    target.draw(glow, BlendAdd);
-}
 
 // Obracajace sie ostre promienie gwiazdy
 inline void drawBlaze(RenderTarget &target, float x, float y, float r, Color color, float turn)
@@ -311,52 +240,6 @@ inline void drawCaption(RenderTarget &target, const Font &font, const Plate &pla
     drawLabel(target, font, "ENTER - ДАЛЕЕ   ESC - ПРОПУСТИТЬ", 14, W - 30, 772, DARK_RED, 1);
 }
 
-// Ziarno papieru, rysy, migotanie i ciemniejsze brzegi na calym obrazie
-class Film
-{
-    Texture grain;
-
-    public:
-    Film()
-    {
-        const int size = 256;
-        mt19937 random(1925);
-        Image image;
-        image.create(size, size);
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                int light = 255 - (random() % 100 < 3 ? 60 : random() % 34);
-                image.setPixel(x, y, Color(light, light, light - light / 28));
-            }
-        grain.loadFromImage(image);
-        grain.setRepeated(true);
-    }
-
-    void draw(RenderTarget &target, float t) const
-    {
-        Sprite paper(grain, IntRect(filmNoise(t, 4) * 256, filmNoise(t, 5) * 256, W, H));
-        target.draw(paper, BlendMultiply);
-
-        Color flicker(0, 0, 0, 26 * filmNoise(t, 6));
-        drawPolygon(target, {{0, 0}, {W, 0}, {W, H}, {0, H}}, flicker);
-        for (int i = 0; i < 2; i++)
-            if (filmNoise(t, 7 + i) < 0.3f)
-            {
-                float x = filmNoise(t / 5, 9 + i) * W;
-                drawPolygon(target, {{x, 0}, {x + 1.2f, 0}, {x + 3, H}, {x + 1.8f, H}}, Color(255, 250, 230, 70));
-            }
-
-        const Color edge(0, 0, 0, 65), clear(0, 0, 0, 0);
-        const float side = W * 0.16f;
-        VertexArray shade(Quads);
-        auto corner = [&](float x, float y, Color color) { shade.append(Vertex(Vector2f(x, y), color)); };
-        corner(0, 0, edge); corner(side, 0, clear); corner(side, H, clear); corner(0, H, edge);
-        corner(W, 0, edge); corner(W - side, 0, clear); corner(W - side, H, clear); corner(W, H, edge);
-        target.draw(shade);
-    }
-};
-
 // Plakat z menu trzy razy obok siebie, po jednym na kazda sekunde; potem rakiety wylatuja z papieru
 inline void drawCountdown(RenderTarget &target, const Font &font, const Poster &orbit, const Poster &rocket, float t)
 {
@@ -481,7 +364,7 @@ inline bool playStory(RenderWindow &window, const Font &font, Sounds &sounds, co
 
 inline void playCountdown(RenderWindow &window, const Font &font, Sounds &sounds, const Film &film)
 {
-    const Poster orbit("orbit.jpg"), rocket("rocket.png");
+    const Poster orbit("intro/orbit.jpg"), rocket("intro/rocket.png");
     Clock clock;
     int shown = -1;
     while (true)

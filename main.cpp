@@ -13,6 +13,7 @@
 #include "headers/Effects.h"
 #include "headers/Sounds.h"
 #include "headers/Dispatch.h"
+#include "headers/Board.h"
 #include "headers/Intro.h"
 #include "headers/Player.h"
 #include "headers/Collider.h"
@@ -64,11 +65,10 @@ View menuView(Vector2u size)
     return fitView(size, max(960.f, 720.f * size.x / size.y), 720);
 }
 
-void playIntro(RenderWindow &window, const Font &font, Sounds &sounds)
+void playIntro(RenderWindow &window, const Font &font, Sounds &sounds, const Film &film)
 {
     static bool storyShown = false; // historia raz na uruchomienie, odliczanie zawsze
 
-    const Film film;
     sounds.projector.play();
     bool skipped = !storyShown && !playStory(window, font, sounds, film);
     storyShown = true;
@@ -82,12 +82,10 @@ void playGame(RenderWindow &window, Sounds &sounds)
     const View board = fitView(window.getSize(), W, H);
     window.setView(board);
 
-    Texture rocket = makeRocket(), starBullet = makeStarBullet(), space = makeSpace(), rocks[3];
-    for (int i = 0; i < 3; i++)
-        rocks[i] = makeRock(i + 1);
-
-    Animation sPlayer(rocket, 60);
-    Animation sBullet(starBullet, 20);
+    BoardArt art;
+    const Film film;
+    Animation sPlayer(art.ship.texture, 92);
+    Animation sBullet(art.bullet.texture, 24);
 
     SoundBuffer fireBuffer, bangLargeBuffer, bangSmallBuffer;
     fireBuffer.loadFromFile("music/fire.wav");
@@ -97,7 +95,7 @@ void playGame(RenderWindow &window, Sounds &sounds)
 
     Font font;
     font.loadFromFile(SOVIET_FONT);
-    playIntro(window, font, sounds);
+    playIntro(window, font, sounds, film);
     sounds.sputnik.pause();
 
     Dispatch dispatch(sounds);
@@ -108,6 +106,7 @@ void playGame(RenderWindow &window, Sounds &sounds)
     int hull = FULL_HULL;
     int place = 0;
     bool scoreSaved = false;
+    bool tolled = false; // dzwon na ekranie konca gry
 
     list<Entity *> entities;
 
@@ -115,7 +114,7 @@ void playGame(RenderWindow &window, Sounds &sounds)
     {
         // Kamien siega ok. 80-90% tekstury, stad 2.4 promienia
         int radius = large ? LARGE_RADIUS : SMALL_RADIUS;
-        Animation rock(rocks[rand() % 3], radius * 2.4f);
+        Animation rock(art.rocks[rand() % 3].texture, radius * 2.4f);
         asteroid *a = new asteroid();
         a->settings(rock, x, y, rand() % 360, radius);
         entities.push_back(a);
@@ -134,13 +133,7 @@ void playGame(RenderWindow &window, Sounds &sounds)
     Explosions explosions;
     ScreenShake shake;
 
-    // Tlo jest troche wieksze od planszy, zeby wstrzas nie odslanial brzegu
-    Sprite background(space);
-    background.setOrigin(W / 2, H / 2);
-    background.setPosition(W / 2, H / 2);
-    background.setScale(1 + 2 * ScreenShake::MAX_SHAKE / H, 1 + 2 * ScreenShake::MAX_SHAKE / H);
-
-    Clock sinceShot, sinceHit, sinceEnd;
+    Clock sinceStart, sinceShot, sinceHit, sinceEnd;
     bool playing = true;
 
     while (window.isOpen() && playing)
@@ -242,6 +235,12 @@ void playGame(RenderWindow &window, Sounds &sounds)
             scoreSaved = true;
             sinceEnd.restart();
         }
+        if (hull == 0 && !tolled && sinceEnd.getElapsedTime().asSeconds() >= GAME_OVER_CUT)
+        {
+            bangLarge.play();
+            sounds.bell.play();
+            tolled = true;
+        }
 
         if (rand() % int(SPAWN_EVERY / density) == 0)
             addAsteroid(true, 0, rand() % H);
@@ -266,10 +265,10 @@ void playGame(RenderWindow &window, Sounds &sounds)
 
         window.clear(DARK_RED); // pasy po bokach planszy
         window.setView(shaken);
-        window.draw(background);
+        drawCosmos(window, art, ScreenShake::MAX_SHAKE, sinceStart.getElapsedTime().asSeconds());
         window.setView(board);
         drawHud(window, font, score, hull, hull <= LARGE_DAMAGE); // pod obiektami, zeby ich nie zaslanial
-        dispatch.draw(window, font);
+        dispatch.draw(window, font, art.crew, art.pilots);
         window.setView(shaken);
         // Statek miga, dopoki jest nietykalny
         int shieldMs = sinceHit.getElapsedTime().asMilliseconds();
@@ -283,12 +282,14 @@ void playGame(RenderWindow &window, Sounds &sounds)
         explosions.draw(window);
         window.setView(board);
         if (hull == 0)
-            drawGameOver(window, font, score, place, sinceEnd.getElapsedTime().asSeconds());
+            drawGameOver(window, font, art, score, place, sinceEnd.getElapsedTime().asSeconds());
+        film.drawPrint(window);
         window.display();
     }
 
     sounds.alarm.stop();
     sounds.launch.stop();
+    sounds.bell.stop();
     sounds.sputnik.play();
 
     // Wyjscie w trakcie gry tez zapisuje wynik
