@@ -18,7 +18,9 @@ struct BoardArt
     Poster mask{"game/mask.png"}, bones{"game/bones.png"}, smoke{"game/smoke.png"}; // koniec gry
     Poster wreckNose{"game/wreck_nose.png"}, wreckTail{"game/wreck_tail.png"}, wreckFin{"game/wreck_fin.png"};
     Poster saucer{"game/saucer.png"}, beam{"intro/beam.jpg", true}, bolt{"game/bolt.png"};
-    Poster minions[3] = {{"game/scout.png"}, {"game/hunter.png"}, {"game/mine.png"}}; // kolejnosc jak w MinionKind
+    Poster minions[6] = {{"game/scout.png"}, {"game/hunter.png"}, {"game/mine.png"}, // kolejnosc jak w MinionKind
+                         {"game/knight.png"}, {"game/head.png"}, {"game/bunker.png"}};
+    Poster moon{"game/moon.png"}, king{"game/king.png"}, star{"game/star.png"}; // Ksiezyc
     Poster hero{"menu/cosmonaut.png"}, bomber{"intro/bomber.png"}, march{"intro/march.jpg"}; // zwyciestwo
 };
 
@@ -31,6 +33,16 @@ inline void drawCosmos(RenderTarget &target, const BoardArt &art, float margin, 
     float way = fmod(t / 60 + 0.45f, 1.f);
     art.sputnik.draw(target, -260 + way * (W + 300), H * 0.62f - way * H * 0.75f, 0.6f, Color(125, 145, 170));
     art.earth.draw(target, W - 600, H - 300, 0.85f, Color(165, 175, 190));
+}
+
+// Ksiezyc: Ziemia wschodzi zza gor, a grunt zaczyna sie nad GROUND
+inline void drawMoon(RenderTarget &target, const BoardArt &art, float margin, float t)
+{
+    float scale = max((W + 2 * margin) / art.cosmos.width(), (H + 2 * margin) / art.cosmos.height());
+    art.cosmos.draw(target, -margin, -margin, scale, Color(150, 150, 175));
+    art.earth.draw(target, W * 0.6f, 420 - 40 * easeOut(t / 40), 0.42f, Color(215, 220, 230));
+    float ground = max(1.f, (W + 2 * margin) / art.moon.width());
+    art.moon.draw(target, -margin, 690 - 105 * ground, ground, Color(205, 205, 222));
 }
 
 // Plomien z dyszy rakiety; angle jak w Entity
@@ -113,6 +125,38 @@ inline void drawSalvoTitle(RenderTarget &target, const Font &font, float t)
             drawStar(target, W / 2 + drift + side * (360 + i * 100), y + 5 - side * 8, 34 - i * 8, GOLD);
 }
 
+// Plansza przed misja: cel czai sie w cieniu, a haslo wbija sie na wstedze
+inline void drawMissionCard(RenderTarget &target, const Font &font, const BoardArt &art, int number, bool moon,
+                            const string &place, const string &russian, const string &english, float t)
+{
+    Camera camera(target, W / 2, H / 2, 1.06f + t * 0.012f, t, t < 0.3f ? 7 : 1.2f);
+    moon ? drawMoon(target, art, 30, t) : drawCosmos(target, art, 30, t);
+    const Color shadow(8, 8, 16);
+    if (moon)
+        art.king.draw(target, W * 0.74f - t * 9, 372, 0.52f, shadow);
+    else
+        art.saucer.draw(target, W * 0.62f - t * 12, 105, 0.6f, shadow);
+
+    const float slide = -(W + 100) * (1 - easeOut(t / 0.18f)), edge = W * 0.6f;
+    drawPolygon(target, {{slide - 60, 196}, {slide + edge + 10, 150}, {slide + edge - 34, 440}, {slide - 60, 474}}, INK);
+    drawPolygon(target, {{slide - 60, 204}, {slide + edge, 159}, {slide + edge - 41, 431}, {slide - 60, 465}}, RED);
+    drawPolygon(target, {{slide - 60, 446}, {slide + edge - 38, 413}, {slide + edge - 41, 431}, {slide - 60, 465}}, GOLD);
+    drawLabel(target, font, "МИССИЯ " + to_string(number), 38, slide + 100, 206, GOLD);
+    if (t > 0.35f)
+    {
+        drawLabel(target, font, place, 128, 94 + 6, 252 + 6, INK);
+        drawLabel(target, font, place, 128, 94, 252, CREAM);
+    }
+    if (t > 0.8f)
+    {
+        const float rows = -(W + 100) * (1 - easeOut((t - 0.8f) / 0.2f));
+        drawPolygon(target, {{rows - 60, 494}, {rows + edge + 40, 466}, {rows + edge + 20, 590}, {rows - 60, 612}}, INK);
+        drawPolygon(target, {{rows - 60, 501}, {rows + edge + 32, 474}, {rows + edge + 14, 583}, {rows - 60, 604}}, CREAM);
+        drawText(target, font, utf8(russian).substring(0, (t - 0.9f) * 34 > 0 ? (t - 0.9f) * 34 : 0), 25, rows + 100, 508, INK);
+        drawLabel(target, font, english, 18, rows + 101, 551, DARK_RED);
+    }
+}
+
 // Pasek w prawym gornym rogu, lustrzany do drawHud
 inline void drawCorner(RenderTarget &target, float width)
 {
@@ -126,10 +170,10 @@ inline void drawWave(RenderTarget &target, const Font &font, int wave, int waves
     drawLabel(target, font, "ВОЛНА " + to_string(wave) + "/" + to_string(waves), 26, W - 26, 9, INK, 1);
 }
 
-inline void drawBossHealth(RenderTarget &target, const Font &font, float part)
+inline void drawBossHealth(RenderTarget &target, const Font &font, const string &name, float part)
 {
     drawCorner(target, 500);
-    drawLabel(target, font, "ПРИШЕЛЬЦЫ", 22, W - 462, 12, RED);
+    drawLabel(target, font, name, 22, W - 462, 12, RED);
     drawPolygon(target, {{W - 262, 12}, {W - 22, 12}, {W - 22, 40}, {W - 262, 40}}, INK);
     drawPolygon(target, {{W - 258, 16}, {W - 258 + 232 * part, 16}, {W - 258 + 232 * part, 36}, {W - 258, 36}}, RED);
     for (int i = 1; i < 3; i++) // granice aktow

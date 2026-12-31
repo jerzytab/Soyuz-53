@@ -10,17 +10,22 @@
 using namespace std;
 using namespace sf;
 
-enum MinionKind { SCOUT, HUNTER, MINE };
+enum MinionKind { SCOUT, HUNTER, MINE, KNIGHT, HEAD, BUNKER };
+const int MINION_KINDS = 6;
 
 struct MinionType
 {
     float size, radius; // dluzszy bok obrazka i promien kolizji
     int health, points;
 };
-const MinionType MINION_TYPES[3] = {
+const MinionType MINION_TYPES[MINION_KINDS] = {
     {104, 30, 2, 30}, // zwiadowca: leci falujac i strzela
     {92, 28, 2, 40},  // lowca: maska, ktora goni gracza
     {66, 22, 1, 20},  // mina: wybucha odlamkami, gdy gracz jest blisko
+    // Tylko na Ksiezycu:
+    {128, 34, 3, 40}, // rycerz: skacze w strone gracza
+    {82, 32, 2, 30},  // glowa cara: krazy wysoko i zrzuca pociski
+    {112, 36, 4, 50}, // bunkier: wyrasta z gruntu i strzela w gore
 };
 
 class minion: public Entity
@@ -28,7 +33,9 @@ class minion: public Entity
    public:
    MinionKind kind;
    int health;
-   bool fires = false;    // zwiadowca strzela w tej klatce
+   bool fires = false;    // strzela w tej klatce
+   float aim = 0;         // kierunek strzalu w radianach
+   bool lands = false;    // rycerz ladowal w tej klatce
    bool explodes = false; // mina wybucha w tej klatce
 
    minion(MinionKind kind, const Texture &texture, float x, float y, const Entity *target)
@@ -40,6 +47,7 @@ class minion: public Entity
      this->x = x;
      this->y = y;
      side = x < W / 2 ? 1 : -1;
+     scale = anim.sprite.getScale().y;
    }
 
    void hurt()
@@ -62,6 +70,7 @@ class minion: public Entity
        y = lane + sin(age * 0.05f) * 55;
        angle = -90 + side * 6 + sin(age * 0.05f) * 6;
        fires = age % 130 == 0 && x > 0 && x < W;
+       aim = atan2(toY, toX);
      }
      if (kind == HUNTER)
      {
@@ -79,23 +88,70 @@ class minion: public Entity
        if (fuse > 0 && --fuse == 0)
          explodes = true;
      }
+     if (kind == KNIGHT)
+     {
+       const float feet = GROUND - 58; // srodek rycerza stojacego na gruncie
+       lands = false;
+       if (y < feet)
+         dy += 0.13f;
+       else if (dy > 0)
+       {
+         y = feet;
+         dx = dy = 0;
+         rest = 45;
+         lands = true;
+       }
+       else if (--rest <= 0)
+       {
+         side = toX > 0 ? 1 : -1;
+         dx = side * min(3.4f, fabs(toX) / 90 + 1);
+         dy = -min(9.6f, 5.5f + max(0.f, y - target->y) * 0.009f);
+       }
+       angle = -90 + dx * 4;
+       turnTo(toX > 0 ? 1 : -1);
+     }
+     if (kind == HEAD)
+     {
+       lane += (150 - lane) * 0.02f;
+       dx = side * 2;
+       dy = 0;
+       y = lane + sin(age * 0.04f) * 24;
+       angle = -90 + sin(age * 0.05f) * 9;
+       fires = age % 75 == 0 && x > 0 && x < W;
+       aim = 1.5708f; // prosto w dol
+       turnTo(side);
+     }
+     if (kind == BUNKER)
+     {
+       dx = dy = 0;
+       y = max(GROUND - 24, y - 1.5f);
+       int clock = age % 170;
+       fires = y <= GROUND - 24 && (clock == 0 || clock == 14);
+       aim = atan2(toY, toX);
+       warned = clock > 135;
+     }
      x += dx;
      y += dy;
 
      // Wychodzi za brzeg w calosci, zanim wroci z drugiej strony
      if (x > W + 60) x = -60;
      if (x < -60) x = W + 60;
-     y = max(80.f, min(H - 40.f, y));
+     if (kind < KNIGHT)
+       y = max(80.f, min(H - 40.f, y));
 
-     bool warning = fuse > 0 && fuse / 5 % 2;
+     bool warning = (fuse > 0 && fuse / 5 % 2) || (warned && age / 5 % 2);
      anim.sprite.setColor(flash > 0 || warning ? Color(255, 110, 90) : Color::White);
    }
 
    private:
    static const int FUSE = 50;
    const Entity *target;
-   float lane, side;
-   int age, flash = 0, fuse = 0;
+   float lane, side, scale;
+   int age, flash = 0, fuse = 0, rest = 20;
+   bool warned = false;
+
+   // Wycinki patrza w lewo; direction 1 to w prawo
+   void turnTo(float direction) { anim.sprite.setScale(-direction * scale, scale); }
 };
 
 // Pocisk obcych
@@ -118,6 +174,6 @@ class bolt: public Entity
      x += dx;
      y += dy;
      angle += 5;
-     if (x>W+20 || x<-20 || y>H+20 || y<-20) life=0;
+     if (x>W+20 || x<-20 || y>H+20 || y<-20 || (GROUND>0 && y>GROUND)) life=0;
    }
 };

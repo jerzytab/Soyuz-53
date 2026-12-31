@@ -15,6 +15,7 @@ using namespace sf;
 const int MIN_W = 1200;
 const int H = 800;
 float W = MIN_W;
+float GROUND = 0; // wysokosc gruntu na planszy; 0, gdy misja jest w prozni i plansza zawija sie w pionie
 
 float DEGTORAD = 0.017453f;
 

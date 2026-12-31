@@ -27,7 +27,7 @@ class bullet: public Entity
      x+=dx;
      y+=dy;
 
-     if (x>W || x<0 || y>H || y<0) life=0;
+     if (x>W || x<0 || y>H || y<0 || (GROUND>0 && y>GROUND)) life=0;
    }
 
 };

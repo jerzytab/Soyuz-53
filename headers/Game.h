@@ -6,6 +6,7 @@
 #include <SFML/Graphics.hpp>
 #include <algorithm>
 #include <list>
+#include <memory>
 #include <math.h>
 #include <stdlib.h>
 #include <string>
@@ -22,10 +23,12 @@
 #include "Intro.h"
 #include "Leaderboard.h"
 #include "Minion.h"
+#include "MoonBoss.h"
 #include "Player.h"
 #include "Rocket.h"
 #include "Settings.h"
 #include "Sounds.h"
+#include "StarBoss.h"
 #include "Victory.h"
 
 using namespace std;
@@ -61,15 +64,33 @@ struct Wave
 {
     int asteroids;
     float speed;
-    int minions[3]; // kolejnosc jak w MinionKind
+    int minions[MINION_KINDS]; // kolejnosc jak w MinionKind
     const char *russian, *english;
 };
-const Wave WAVES[] = {
-    {4, 1, {1, 0, 0}, "СВЯЗЬ УСТАНОВЛЕНА", "Contact established"},
-    {5, 1.1f, {1, 2, 0}, "ВОЛНА 2: ЗА ВАМИ ПОГОНЯ!", "Wave 2: you are being hunted!"},
-    {6, 1.2f, {2, 1, 2}, "ВОЛНА 3: ОСТОРОЖНО, МИНЫ!", "Wave 3: watch out for the mines!"},
-};
 const int WAVE_COUNT = 3;
+
+struct Mission
+{
+    const char *place, *russian, *english; // plansza przed misja
+    bool moon;
+    Wave waves[WAVE_COUNT];
+};
+const Mission MISSIONS[] = {
+    {"ЛУНА", "СЛЕД ВЕДЁТ НА ЛУНУ. ТАМ СТАРЫЙ МИР!",
+     "The trail leads to the Moon, where the old world is hiding!", true, {
+        {3, 1, {0, 0, 0, 1, 0, 0}, "МЫ НА ЛУНЕ. ОСТОРОЖНО!", "We are on the Moon. Be careful!"},
+        {3, 1.1f, {0, 0, 0, 1, 1, 1}, "ВОЛНА 2: ОНИ СТРЕЛЯЮТ!", "Wave 2: they are shooting!"},
+        {4, 1.2f, {0, 0, 0, 2, 1, 1}, "ВОЛНА 3: РЫЦАРИ ИДУТ!", "Wave 3: the knights are coming!"},
+    }},
+    {"ОРБИТА", "ВРАГ ЛЕТИТ К ЗЕМЛЕ. ЗАЩИТИМ РОДИНУ!",
+     "The enemy is flying to Earth. Defend the Motherland!", false, {
+        {4, 1, {1, 0, 0, 0, 0, 0}, "СВЯЗЬ УСТАНОВЛЕНА", "Contact established"},
+        {5, 1.1f, {1, 2, 0, 0, 0, 0}, "ВОЛНА 2: ЗА ВАМИ ПОГОНЯ!", "Wave 2: you are being hunted!"},
+        {6, 1.2f, {2, 1, 2, 0, 0, 0}, "ВОЛНА 3: ОСТОРОЖНО, МИНЫ!", "Wave 3: watch out for the mines!"},
+    }},
+};
+const int MISSION_COUNT = 2;
+const float CARD_LENGTH = 5; // sekundy planszy przed misja
 const float MINION_EVERY = 5; // sekundy miedzy mini przeciwnikami
 const int WAVE_SPAWN = 100; // srednio co tyle klatek dolatuje kolejna asteroida z fali
 
@@ -107,7 +128,7 @@ class Game
    Game(RenderWindow &window, Sounds &sounds, const Settings &settings)
        : window(window), sounds(sounds), settings(settings), board(fitView(window.getSize(), W, H)),
          density(W / MIN_W * settings.asteroids()), dispatch(sounds, now),
-         sinceShot(now), sinceHit(now), sinceWave(now), sinceMinion(now), sinceEnd(now), sinceDash(now), boss(settings.bossStrength())
+         sinceShot(now), sinceHit(now), sinceWave(now), sinceMinion(now), sinceEnd(now), sinceDash(now)
    {
      window.setView(board);
      font.loadFromFile(SOVIET_FONT);
@@ -137,7 +158,7 @@ class Game
      ship->settings(picture, 200, 200, 0, PLAYER_RADIUS);
      entities.push_back(ship);
      if (window.isOpen())
-       startWave(0);
+       startMission(0);
 
      Clock frame;
      while (window.isOpen() && playing)
@@ -169,6 +190,8 @@ class Game
    bool lost() const { return hull == 0; }
    bool fighting() const { return !lost() && !won; }
    bool bossHere() const { return wave == WAVE_COUNT; }
+   bool lastMission() const { return mission == MISSION_COUNT - 1; }
+   const Mission &stage() const { return MISSIONS[mission]; }
 
    void readEvents()
    {
@@ -186,7 +209,9 @@ class Game
        // Puszczenie, nie wcisniecie: menu tez reaguje na puszczenie Entera
        if (event.type == Event::KeyReleased && event.key.code == Keyboard::Return)
        {
-         if (paused && pauseItem == 0)
+         if (!paused && card > 0)
+           card = 0;
+         else if (paused && pauseItem == 0)
            setPause(false);
          else if (paused || ended)
            playing = false;
@@ -214,7 +239,7 @@ class Game
    // Unik: na wprost, a z wcisnietym A albo D w bok
    void dash()
    {
-     if (paused || !fighting() || sinceDash.seconds() < DASH_DELAY)
+     if (paused || card > 0 || !fighting() || sinceDash.seconds() < DASH_DELAY)
        return;
      int side = Keyboard::isKeyPressed(Keyboard::D) - Keyboard::isKeyPressed(Keyboard::A);
      ship->dash(ship->angle + side * 90);
@@ -225,7 +250,7 @@ class Game
    // Salwa «Катюши»: pociski wroga znikaja, a rakiety same szukaja celow
    void salvo()
    {
-     if (paused || !fighting() || charge < FULL_CHARGE)
+     if (paused || card > 0 || !fighting() || charge < FULL_CHARGE)
        return;
      charge = 0;
      rocketsLeft = SALVO_ROCKETS;
@@ -253,9 +278,14 @@ class Game
    // Mocne trafienie zatrzymuje gre na mgnienie; dluzsze wygrywa
    void stopTime(float seconds) { freeze = max(freeze, seconds); }
 
-   // false, gdy w tej klatce ekranu gra stoi: po mocnym trafieniu albo w zwolnionym tempie
+   // false, gdy w tej klatce ekranu gra stoi: po mocnym trafieniu w zwolnionym tempie albo pod plansza misji
    bool timeFlows(float passed)
    {
+     if (card > 0)
+     {
+       card -= passed;
+       return false;
+     }
      if (freeze > 0)
      {
        freeze -= passed;
@@ -280,25 +310,42 @@ class Game
        sounds.resume();
    }
 
+   void startMission(int number)
+   {
+     mission = number;
+     GROUND = stage().moon ? 690 : 0;
+     clearEnemies();
+     boss.reset(stage().moon ? static_cast<Boss *>(new MoonBoss(settings.moonBossStrength())) : new StarBoss(settings.bossStrength()));
+     hull = FULL_HULL;
+     ship->x = 200;
+     ship->y = 200;
+     ship->dx = ship->dy = 0;
+     sinceHit.restart();
+     card = CARD_LENGTH;
+     startWave(0);
+     sounds.alarm.stop();
+     sounds.hit.play();
+   }
+
    void startWave(int number)
    {
      wave = number;
      waveOver = false;
      if (bossHere())
      {
-       sounds.music.battle();
+       sounds.music.battle(lastMission() ? BOSS_SONG : MOON_SONG);
        hull = FULL_HULL; // do ostatniej walki statek leci naprawiony
        dispatch.send("КОРПУС ПОЧИНЕН. ЦЕЛЬ РЯДОМ!", "Hull repaired. The target is close!", true);
        sounds.alarm.play();
        return;
      }
-     dispatch.send(WAVES[wave].russian, WAVES[wave].english, wave > 0);
+     dispatch.send(stage().waves[wave].russian, stage().waves[wave].english, wave > 0);
      if (wave > 0)
        hull = min(FULL_HULL, hull + WAVE_REPAIR);
-     coming = max(1.f, round(WAVES[wave].asteroids * density));
+     coming = max(1.f, round(stage().waves[wave].asteroids * density));
      comingMinions.clear();
-     for (int kind : {SCOUT, HUNTER, MINE})
-       for (int i = round(WAVES[wave].minions[kind] * settings.asteroids()); i > 0; i--)
+     for (int kind = 0; kind < MINION_KINDS; kind++)
+       for (int i = round(stage().waves[wave].minions[kind] * settings.asteroids()); i > 0; i--)
          comingMinions.push_back(MinionKind(kind));
      sinceMinion.restart();
      for (int i = (coming + 1) / 2; i > 0; i--)
@@ -309,9 +356,10 @@ class Game
    void launchAsteroid()
    {
      coming--;
-     if (wave == 0 && now == 0)
+     const int height = GROUND > 0 ? GROUND - 150 : H;
+     if (card > 0) // na poczatku misji, ale z dala od statku
      {
-       addAsteroid(true, rand() % int(W), rand() % H);
+       addAsteroid(true, fmod(ship->x + randomBetween(250, W - 250), W), rand() % height);
        return;
      }
      // Lewy brzeg laczy sie z prawym, a gorny z dolnym
@@ -319,7 +367,7 @@ class Game
      if (nearSide)
        addAsteroid(true, rand() % int(W), 0);
      else
-       addAsteroid(true, 0, rand() % H);
+       addAsteroid(true, 0, rand() % height);
    }
 
    asteroid *addAsteroid(bool large, float x, float y)
@@ -329,7 +377,7 @@ class Game
      Animation rock(art.rocks[rand() % 3].texture, radius * 2.4f);
      asteroid *a = new asteroid();
      a->settings(rock, x, y, rand() % 360, radius);
-     float speed = WAVES[min(wave, WAVE_COUNT - 1)].speed;
+     float speed = stage().waves[min(wave, WAVE_COUNT - 1)].speed;
      a->dx *= speed;
      a->dy *= speed;
      entities.push_back(a);
@@ -479,8 +527,8 @@ class Game
            bestDistance = distance;
          }
        }
-       if (bossHere() && boss.vulnerable() && hypot(boss.x - r->x, boss.y - r->y) < bestDistance)
-         static_cast<rocket *>(r)->steer(boss.x, boss.y);
+       if (bossHere() && boss->vulnerable() && hypot(boss->x - r->x, boss->y - r->y) < bestDistance)
+         static_cast<rocket *>(r)->steer(boss->x, boss->y);
        else if (best >= 0)
        {
          taken[best] = true;
@@ -493,7 +541,7 @@ class Game
            r->life = false;
            smash(enemy);
          }
-       if (r->life && bossHere() && boss.vulnerable() && boss.touches(r->x, r->y, 0))
+       if (r->life && bossHere() && boss->vulnerable() && boss->touches(r->x, r->y, 0))
        {
          r->life = false;
          explosions.add(r->x, r->y, 0.9f, CREAM, RED);
@@ -523,13 +571,13 @@ class Game
 
    void hitBoss(int times)
    {
-     for (int i = 0; i < times && fighting() && boss.hit(); i++)
+     for (int i = 0; i < times && fighting() && boss->hit(); i++)
      {
        addScore(10);
-       if (boss.move == Boss::Changing)
+       if (boss->move == Boss::Changing)
          changeAct();
-       if (!boss.alive())
-         win();
+       if (!boss->alive())
+         defeatBoss();
      }
    }
 
@@ -549,10 +597,12 @@ class Game
          acting.push_back(static_cast<minion *>(e));
      for (minion *m : acting)
      {
+       if (m->lands)
+         shake.hit(4);
        if (m->fires)
        {
          m->fires = false;
-         shoot(m->x, m->y, atan2(ship->y - m->y, ship->x - m->x), 4.2f);
+         shoot(m->x, m->y, m->aim, 4.2f);
          sounds.radio.play();
        }
        if (m->explodes)
@@ -630,7 +680,7 @@ class Game
 
    void updateWave()
    {
-     if (wave == 0 && !hinted && now > 6)
+     if (mission == 0 && !hinted && now > 6)
      {
        dispatch.send("ПРОБЕЛ - УКЛОНЕНИЕ!", "Space: dodge. With A or D: dodge sideways", false, true);
        hinted = true;
@@ -640,7 +690,15 @@ class Game
      {
        int i = rand() % comingMinions.size();
        bool fromLeft = ship->x > W / 2; // z dalszego brzegu
-       addMinion(comingMinions[i], fromLeft ? -55 : W + 55, randomBetween(140, H - 140));
+       float x = fromLeft ? -55 : W + 55, y = randomBetween(140, H - 140);
+       if (comingMinions[i] == KNIGHT)
+         y = GROUND - 58;
+       if (comingMinions[i] == BUNKER) // wyrasta z gruntu po drugiej stronie planszy
+       {
+         x = fmod(ship->x + W * randomBetween(0.35f, 0.65f), W);
+         y = GROUND + 45;
+       }
+       addMinion(comingMinions[i], x, y);
        comingMinions.erase(comingMinions.begin() + i);
        sinceMinion.restart();
      }
@@ -657,46 +715,54 @@ class Game
 
    void updateBoss()
    {
-     if (boss.update(ship->x, ship->y, count("minion")) && fighting())
+     if (boss->update(ship->x, ship->y, count("minion")) && fighting())
        announce();
      if (fighting())
-       for (const Boss::Order &order : boss.orders)
+       for (const Boss::Order &order : boss->orders)
          obey(order);
 
-     bool burning = boss.move == Boss::Falling || boss.move == Boss::Changing;
+     if (boss->slams)
+     {
+       shake.hit(14);
+       bangLarge.play();
+       for (int side : {-1, 1})
+         explosions.add(boss->x + side * 90, GROUND - 8, 0.9f, CREAM, ROCK_DARK);
+     }
+
+     bool burning = boss->move == Boss::Falling || boss->move == Boss::Changing;
      if (burning && !lost() && rand() % 9 == 0)
      {
-       explosions.add(boss.x + randomBetween(-120, 120), boss.y + randomBetween(-45, 45), randomBetween(0.6f, 1.6f), CREAM, RED);
+       explosions.add(boss->x + randomBetween(-120, 120), boss->y + randomBetween(-45, 45), randomBetween(0.6f, 1.6f), CREAM, RED);
        shake.hit(8);
        bangLarge.play();
      }
 
      for (auto e : entities)
      {
-       if (e->name != "bullet" || !e->life || !boss.touches(e->x, e->y, 0))
+       if (e->name != "bullet" || !e->life || !boss->touches(e->x, e->y, 0))
          continue;
        e->life = false;
        explosions.add(e->x, e->y, 0.2f, CREAM, GOLD);
        bangSmall.play();
-       if (fighting() && boss.vulnerable())
+       if (fighting() && boss->vulnerable())
          addCharge(BOSS_CHARGE);
        hitBoss(1);
      }
 
-     if (vulnerable() && boss.touches(ship->x, ship->y, PLAYER_RADIUS * 0.6f))
+     if (vulnerable() && boss->touches(ship->x, ship->y, PLAYER_RADIUS * 0.6f))
        damage(LARGE_DAMAGE);
-     else if (vulnerable() && boss.beamHits(ship->x, ship->y, PLAYER_RADIUS * 0.5f))
+     else if (vulnerable() && boss->beamHits(ship->x, ship->y, PLAYER_RADIUS * 0.5f))
        damage(BEAM_DAMAGE);
    }
 
    // Dzwiek zapowiadajacy ruch bossa
    void announce()
    {
-     if (boss.move == Boss::Beam || boss.move == Boss::Sweep || boss.move == Boss::Ring)
+     if (boss->move == Boss::Beam || boss->move == Boss::Sweep || boss->move == Boss::Ring)
        sounds.saucer.play();
-     if (boss.move == Boss::Charge)
+     if (boss->move == Boss::Charge)
        sounds.alarm.play();
-     if (boss.move == Boss::Volley || boss.move == Boss::Call || boss.move == Boss::Rocks)
+     if (boss->move == Boss::Volley || boss->move == Boss::Call || boss->move == Boss::Rocks || boss->move == Boss::Stomp)
        sounds.count.play();
    }
 
@@ -714,6 +780,8 @@ class Game
        a->dx = cos(order.direction) * order.speed;
        a->dy = sin(order.direction) * order.speed;
      }
+     if (order.kind == Boss::Order::Knight)
+       addMinion(KNIGHT, order.x, order.y);
      if (order.kind == Boss::Order::Scout || order.kind == Boss::Order::Hunter)
        addMinion(order.kind == Boss::Order::Scout ? SCOUT : HUNTER, order.x, order.y);
    }
@@ -726,10 +794,8 @@ class Game
      shake.hit(ScreenShake::MAX_SHAKE);
      sounds.saucer.stop();
      sounds.hit.play();
-     if (boss.act == 0)
-       dispatch.send("ОН ИДЁТ НА ТАРАН!", "He is going to ram us!", true);
-     else
-       dispatch.send("ОН ПОКАЗАЛ ЛИЦО!", "It has shown its face!", true);
+     Boss::Words words = boss->changeWords();
+     dispatch.send(words.russian, words.english, true);
    }
 
    void clearEnemies()
@@ -742,25 +808,30 @@ class Game
        }
    }
 
-   void win()
+   void defeatBoss()
    {
      score += BOSS_BONUS;
-     won = true;
+     won = lastMission();
      stopTime(0.35f); // ostatni strzal: stop-klatka, potem zwolnione tempo
      slow = 1.6f;
      shake.hit(ScreenShake::MAX_SHAKE);
-     explosions.add(boss.x, boss.y, 3, CREAM, RED);
-     sounds.music.calm(6); // cisza dla wybuchu i fanfary
+     explosions.add(boss->x, boss->y, 3, CREAM, RED);
+     sounds.music.calm(won ? 6 : 3); // cisza dla wybuchu i fanfary
      sounds.alarm.stop();
      sounds.saucer.stop();
-     dispatch.send("ЦЕЛЬ УНИЧТОЖЕНА! УРА!", "Target destroyed! Hooray!", false, true);
+     if (won)
+       dispatch.send("ЦЕЛЬ УНИЧТОЖЕНА! УРА!", "Target destroyed! Hooray!", false, true);
+     else
+       dispatch.send("ЛУНА СВОБОДНА! УРА!", "The Moon is free! Hooray!", false, true);
      clearEnemies();
    }
 
    // Zapis wyniku i dzwieki zakonczenia; przy wygranej najpierw spada statek obcych
    void finish()
    {
-     if (!ended && (lost() || boss.move == Boss::Gone))
+     if (fighting() && boss->move == Boss::Gone)
+       startMission(mission + 1);
+     if (!ended && (lost() || boss->move == Boss::Gone))
      {
        place = saveScore(score);
        ended = true;
@@ -791,7 +862,12 @@ class Game
      if (won && ended)
      {
        window.setView(board);
-       drawVictory(window, font, art, score, place, boss.x, sinceEnd.seconds());
+       drawVictory(window, font, art, score, place, boss->x, sinceEnd.seconds());
+     }
+     if (card > 0 && !lost())
+     {
+       window.setView(board);
+       drawMissionCard(window, font, art, mission + 1, stage().moon, stage().place, stage().russian, stage().english, CARD_LENGTH - card);
      }
      if (paused)
        drawPause(window, font, pauseItem);
@@ -803,20 +879,23 @@ class Game
    void drawBoard(const View &shaken)
    {
      window.setView(shaken);
-     drawCosmos(window, art, ScreenShake::MAX_SHAKE, now);
+     if (stage().moon)
+       drawMoon(window, art, ScreenShake::MAX_SHAKE, now);
+     else
+       drawCosmos(window, art, ScreenShake::MAX_SHAKE, now);
      window.setView(board);
      // Pod obiektami, zeby ich nie zaslanial
      drawHud(window, font, score, hull, hull <= LARGE_DAMAGE);
      drawCharge(window, font, float(charge) / FULL_CHARGE, now);
      if (bossHere())
-       drawBossHealth(window, font, float(boss.health) / boss.maxHealth);
+       drawBossHealth(window, font, boss->name(), float(boss->health) / boss->maxHealth);
      else
        drawWave(window, font, wave + 1, WAVE_COUNT);
      dispatch.draw(window, font, art.crew, art.pilots);
 
      window.setView(shaken);
      if (bossHere())
-       boss.draw(window, art.saucer, art.beam, art.mask);
+       boss->draw(window, art);
      // Statek miga, dopoki jest nietykalny
      int shieldMs = sinceHit.seconds() * 1000;
      bool shipVisible = !lost() && (won || shieldMs >= SHIELD_TIME * 1000 || shieldMs / 150 % 2 == 0);
@@ -872,7 +951,7 @@ class Game
 
    list<Entity *> entities;
    player *ship = nullptr;
-   Boss boss;
+   unique_ptr<Boss> boss;
    Explosions explosions;
    ScreenShake shake;
 
@@ -881,6 +960,8 @@ class Game
    float freeze = 0, slow = 0; // ile jeszcze sekund gra stoi, a potem zwalnia
    int slowFrame = 0;
    bool titleShown = false, hinted = false;
+   int mission = 0;
+   float card = 0; // sekundy, przez ktore plansza misji zaslania gre
    int wave = 0, coming = 0; // coming: asteroidy fali, ktore jeszcze nie wlecialy
    vector<MinionKind> comingMinions;
    bool waveOver = false;

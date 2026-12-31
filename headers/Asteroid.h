@@ -34,6 +34,18 @@ class Entity
 
    virtual void update(){};
 
+   // Boki planszy sie lacza. Gora i dol tez, chyba ze jest grunt: wtedy obiekt sie odbija
+   void wrap(float bounce)
+   {
+     if (x>W) x=0; if (x<0) x=W;
+     if (GROUND==0)
+      { if (y>H) y=0; if (y<0) y=H; }
+     else if (y>GROUND-R)
+      { y=GROUND-R; dy=-fabs(dy)*bounce; }
+     else if (y<R)
+      { y=R; dy=fabs(dy)*bounce; }
+   }
+
    void draw(RenderWindow &app)
    {
      anim.sprite.setPosition(x,y);
@@ -70,8 +82,7 @@ class asteroid: public Entity
      y+=dy;
      angle+=spin;
 
-     if (x>W) x=0;  if (x<0) x=W;
-     if (y>H) y=0;  if (y<0) y=H;
+     wrap(1);
    }
 
 };

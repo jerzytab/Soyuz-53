@@ -28,6 +28,7 @@ const Song SONGS[] = {
 };
 const int SONG_COUNT = 6;
 const int BOSS_SONG = 0;
+const int MOON_SONG = 3; // boss Ksiezyca
 const int FIRST_SONG = 1; // gra po wlaczeniu gry
 
 // Music potrafi tylko sciszac, a ciche nagrania trzeba podglosnic
@@ -64,10 +65,11 @@ class Jukebox
    }
 
    // Boss: jego piosenka gra w petli az do calm
-   void battle()
+   void battle(int song = BOSS_SONG)
    {
      fighting = true;
-     change(BOSS_SONG, 0);
+     battleSong = song;
+     change(song, 0);
    }
 
    // Powrot do zwyklej listy po tylu sekundach ciszy
@@ -84,7 +86,7 @@ class Jukebox
    {
      float passed = min(0.1f, frame.restart().asSeconds());
      if (next < 0 && music.getStatus() == Music::Stopped)
-       change(fighting ? BOSS_SONG : pick(), playing < 0 ? 0 : SONG_BREAK);
+       change(fighting ? battleSong : pick(), playing < 0 ? 0 : SONG_BREAK);
      if (next < 0)
        return;
 
@@ -179,6 +181,7 @@ class Jukebox
    vector<int> queue; // nastepna jest na koncu
    mt19937 random{random_device{}()};
    int playing = -1, next = -1, last = -1; // numery w SONGS
+   int battleSong = BOSS_SONG;
    bool fighting = false, firstRound = true;
    float volume = 100, level = 1, wait = 0;
    Clock frame, sinceStart;
