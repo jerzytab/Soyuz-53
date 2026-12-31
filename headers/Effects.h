@@ -1,9 +1,11 @@
 #pragma once
 
-// Animacje rozgrywki: wybuchy i wstrzas ekranu. Czas liczony w klatkach (60/s), jak ruch w grze
+// Animacje rozgrywki: wybuchy i wstrzas ekranu. Czas liczony w klatkach (60/s), jak ruch w grze.
+// Wybuchy i odlamki to wycinki z plakatow
 
 #include "SFML/Graphics.hpp"
 #include "Main.h"
+#include "Poster.h"
 #include "Soviet.h"
 #include <math.h>
 #include <stdlib.h>
@@ -12,24 +14,30 @@
 using namespace std;
 using namespace sf;
 
-// Kolory skrawkow papieru z asteroid
-const Color ROCK_LIGHT = CREAM;
-const Color ROCK_DARK(150, 140, 62);
+// Paski klatek: szesc faz wybuchu, cztery ognia i rozne skrawki plakatow
+struct EffectArt
+{
+    static const int BLAST_FRAMES = 6, SCRAPS = 12;
+    Poster blast{"effects/blast.png"}, scraps{"effects/scraps.png"};
+};
+
+// Z czego leca odlamki; liczby to numery skrawkow na pasku
+enum Debris { STONE, METAL, SCRAP };
+const vector<int> DEBRIS[] = {{0, 1, 2, 3, 10}, {4, 5, 6, 7, 10}, {7, 8, 9, 10, 11}};
+const int FLAME_SCRAP = 10;
 
 struct Particle
 {
     Vector2f position, speed;
-    float angle, spin, size;
+    float angle, spin, size; // size: polowa boku
     int age, lifetime;
-    bool star; // gwiazdka albo trojkatny odlamek
-    Color color;
+    int scrap;
 };
 
-// Kolczasty rozblysk, ktory rosnie i znika jak wycinanka
 struct Burst
 {
     Vector2f position;
-    float angle, size;
+    float angle, size; // size: promien
     int age;
 };
 
@@ -41,36 +49,34 @@ inline float randomBetween(float a, float b)
 class Explosions
 {
    public:
-   // power: 1 to duza asteroida; shard - kolor odlamkow
-   void add(float x, float y, float power, Color shardLight, Color shardDark)
+   // power: 1 to duza asteroida
+   void add(float x, float y, float power, Debris debris)
    {
-     bursts.push_back({Vector2f(x, y), randomBetween(0, 360), 24 + 24 * power, 0});
-     int shards = 16 * power, stars = 10 * power;
-     for (int i = 0; i < shards + stars; i++)
+     bursts.push_back({Vector2f(x, y), randomBetween(0, 360), 30 + 32 * power, 0});
+     const vector<int> &kinds = DEBRIS[debris];
+     for (int i = 0; i < 14 * power; i++)
      {
        Particle p;
-       p.star = i >= shards;
        float direction = randomBetween(0, 360) * DEGTORAD;
-       float speed = randomBetween(0.8f, p.star ? 6 : 4) * (0.6f + 0.4f * power);
+       float speed = randomBetween(0.8f, 5) * (0.6f + 0.4f * power);
        p.position = Vector2f(x, y);
        p.speed = Vector2f(cos(direction) * speed, sin(direction) * speed);
        p.angle = randomBetween(0, 360);
        p.spin = randomBetween(-12, 12);
-       p.size = randomBetween(4, 11) * (0.7f + 0.3f * power);
+       p.size = randomBetween(7, 14) * (0.7f + 0.3f * power);
        p.age = 0;
        p.lifetime = randomBetween(25, 55);
-       if (p.star) p.color = i % 2 ? GOLD : RED;
-       else p.color = i % 2 ? shardLight : shardDark;
+       p.scrap = kinds[rand() % kinds.size()];
        particles.push_back(p);
      }
    }
 
-   // Iskra ciagnaca sie za rakieta
+   // Plomyk ciagnacy sie za rakieta
    void spark(float x, float y)
    {
      Vector2f speed(randomBetween(-0.7f, 0.7f), randomBetween(-0.7f, 0.7f));
-     particles.push_back({Vector2f(x, y), speed, randomBetween(0, 360), randomBetween(-8, 8), randomBetween(4, 9), 0,
-                          int(randomBetween(14, 30)), true, rand() % 3 ? GOLD : SAND});
+     particles.push_back({Vector2f(x, y), speed, randomBetween(0, 360), randomBetween(-8, 8), randomBetween(5, 10), 0,
+                          int(randomBetween(14, 30)), FLAME_SCRAP});
    }
 
    void update()
@@ -96,57 +102,37 @@ class Explosions
      }
    }
 
-   // Wszystko w jednej tablicy wierzcholkow, wiec to jedno rysowanie na klatke
-   void draw(RenderTarget &target) const
+   // Po jednej tablicy wierzcholkow na obrazek, wiec to dwa rysowania na klatke
+   void draw(RenderTarget &target, const EffectArt &art) const
    {
-     VertexArray shapes(Triangles);
+     VertexArray blasts(Quads), scraps(Quads);
      for (const Burst &b : bursts)
      {
-       float grow = easeOut(b.age / 7.f), hole = max(0.f, (b.age - 7.f) / (BURST_LIFE - 7));
-       auto layer = [&](float scale, Color color)
-       {
-         const int corners = 22;
-         auto corner = [&](int i, float inner)
-         {
-           float a = (b.angle + i * 360.f / corners) * DEGTORAD;
-           float r = b.size * grow * (i % 2 ? 0.55f : i % 4 ? 0.85f : 1);
-           r = inner < 0 ? r * scale : min(r * scale, b.size * inner);
-           return Vertex(b.position + Vector2f(cos(a) * r, sin(a) * r), color);
-         };
-         for (int i = 0; i < corners; i++) // pierscien: srodek wycina sie od wewnatrz
-           for (Vertex v : {corner(i, hole), corner(i, -1), corner(i + 1, -1), corner(i, hole), corner(i + 1, -1), corner(i + 1, hole)})
-             shapes.append(v);
-       };
-       layer(1.1f, INK);
-       layer(1, RED);
-       layer(0.72f, GOLD);
-       layer(0.42f, CREAM);
+       const float grow = 0.8f + 0.2f * easeOut(b.age / 8.f);
+       addPicture(blasts, art.blast, EffectArt::BLAST_FRAMES, b.age * EffectArt::BLAST_FRAMES / BURST_LIFE,
+                  b.position, b.angle, b.size * grow);
      }
-     for (const Particle &p : particles)
+     for (const Particle &p : particles) // skrawki maleja pod koniec
      {
-       float left = 1 - float(p.age) / p.lifetime;
-       Color color = p.color;
-       color.a = 255 * min(1.f, left * 2);
-       float size = p.size * (0.4f + 0.6f * left);
-       int corners = p.star ? 10 : 3;
-       auto corner = [&](int i)
-       {
-         float a = (p.angle + i * 360.f / corners) * DEGTORAD;
-         float r = p.star && i % 2 ? size * 0.382f : size;
-         return Vertex(p.position + Vector2f(cos(a) * r, sin(a) * r), color);
-       };
-       for (int i = 0; i < corners; i++)
-       {
-         shapes.append(Vertex(p.position, color));
-         shapes.append(corner(i));
-         shapes.append(corner(i + 1));
-       }
+       const float left = 1 - float(p.age) / p.lifetime;
+       addPicture(scraps, art.scraps, EffectArt::SCRAPS, p.scrap, p.position, p.angle, p.size * min(1.f, left * 2.5f));
      }
-     target.draw(shapes);
+     target.draw(blasts, &art.blast.texture);
+     target.draw(scraps, &art.scraps.texture);
    }
 
    private:
-   static const int BURST_LIFE = 18;
+   static void addPicture(VertexArray &shapes, const Poster &strip, int frames, int frame, Vector2f middle, float angle, float half)
+   {
+     const float side = strip.width() / frames;
+     Transform turn;
+     turn.rotate(angle);
+     for (Vector2f corner : {Vector2f(-1, -1), Vector2f(1, -1), Vector2f(1, 1), Vector2f(-1, 1)})
+       shapes.append(Vertex(middle + turn.transformPoint(corner * half),
+                            Vector2f((frame + 0.5f + corner.x * 0.49f) * side, (0.5f + corner.y * 0.49f) * side)));
+   }
+
+   static const int BURST_LIFE = 26;
    vector<Particle> particles;
    vector<Burst> bursts;
 };

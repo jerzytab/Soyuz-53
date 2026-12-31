@@ -301,7 +301,7 @@ class Game
        if (e->name == "bolt" && who.attack != SHIELD) // tarcza ma co odbijac
        {
          e->life = false;
-         explosions.add(e->x, e->y, 0.2f, CREAM, GOLD);
+         explosions.add(e->x, e->y, 0.2f, SCRAP);
        }
      sounds.salvo.play();
      sounds.launch.play();
@@ -608,7 +608,7 @@ class Game
          direction = atan2(-e->dy, -e->dx) / DEGTORAD;
        e->life = false;
        addBullet(e->x, e->y, direction, REFLECTED_POWER, commander, 0.35f);
-       explosions.add(e->x, e->y, 0.3f, CREAM, GOLD);
+       explosions.add(e->x, e->y, 0.3f, SCRAP);
        bangSmall.play();
      }
    }
@@ -629,7 +629,7 @@ class Game
          if (e->name == "bolt" && e->life && hypot(e->x - spot.x, e->y - spot.y) < 26)
          {
            e->life = false;
-           explosions.add(e->x, e->y, 0.2f, CREAM, GOLD);
+           explosions.add(e->x, e->y, 0.2f, SCRAP);
          }
      }
      if (sinceSputnik.seconds() < SPUTNIK_DELAY)
@@ -683,14 +683,14 @@ class Game
          if (b->name == "asteroid")
          {
            b->life = false;
-           explosions.add(b->x, b->y, b->R / LARGE_RADIUS, ROCK_LIGHT, ROCK_DARK);
+           explosions.add(b->x, b->y, b->R / LARGE_RADIUS, STONE);
            damage(b->R == LARGE_RADIUS ? LARGE_DAMAGE : SMALL_DAMAGE);
          }
          else if (b->name == "minion" || b->name == "bolt")
          {
            b->life = false;
            bool small = b->name == "bolt";
-           explosions.add(b->x, b->y, small ? 0.4f : 1, CREAM, small ? GOLD : RED);
+           explosions.add(b->x, b->y, small ? 0.4f : 1, small ? SCRAP : METAL);
            damage(small ? BOLT_DAMAGE : MINION_DAMAGE);
          }
        }
@@ -704,7 +704,7 @@ class Game
        return;
      m->life = false;
      stopTime(0.05f);
-     explosions.add(m->x, m->y, 0.9f, CREAM, RED);
+     explosions.add(m->x, m->y, 0.9f, METAL);
      kills++;
      addScore(MINION_TYPES[m->kind].points);
    }
@@ -760,7 +760,7 @@ class Game
        if (r->life && bossHere() && boss->vulnerable() && boss->touches(r->x, r->y, 0))
        {
          r->life = false;
-         explosions.add(r->x, r->y, 0.9f, CREAM, RED);
+         explosions.add(r->x, r->y, 0.9f, METAL);
          bangLarge.play();
          shake.hit(7);
          hitBoss(ROCKET_BOSS_HITS);
@@ -779,7 +779,7 @@ class Game
        return;
      }
      enemy->life = false;
-     explosions.add(enemy->x, enemy->y, 1.2f, ROCK_LIGHT, ROCK_DARK);
+     explosions.add(enemy->x, enemy->y, 1.2f, STONE);
      bangLarge.play();
      kills++;
      addScore(10);
@@ -826,7 +826,7 @@ class Game
        if (m->explodes)
        {
          m->life = false;
-         explosions.add(m->x, m->y, 1.3f, CREAM, RED);
+         explosions.add(m->x, m->y, 1.3f, METAL);
          bangLarge.play();
          for (int i = 0; i < 8; i++)
            shoot(m->x, m->y, i * 6.2831853f / 8, 3.6f);
@@ -837,7 +837,7 @@ class Game
    void breakAsteroid(Entity *rock)
    {
      rock->life = false;
-     explosions.add(rock->x, rock->y, rock->R / LARGE_RADIUS, ROCK_LIGHT, ROCK_DARK);
+     explosions.add(rock->x, rock->y, rock->R / LARGE_RADIUS, STONE);
      kills++;
      addScore(10);
      if (rock->R == LARGE_RADIUS)
@@ -882,7 +882,7 @@ class Game
      stopTime(lost() ? 0.3f : percent > SMALL_DAMAGE ? 0.12f : 0.07f);
      if (lost())
      {
-       explosions.add(ship->x, ship->y, 3, CREAM, RED);
+       explosions.add(ship->x, ship->y, 3, METAL);
        shake.hit(ScreenShake::MAX_SHAKE);
        dispatch.send("СВЯЗЬ ПОТЕРЯНА...", "Contact lost...", true);
        sounds.alarm.stop();
@@ -951,13 +951,13 @@ class Game
        shake.hit(14);
        bangLarge.play();
        for (int side : {-1, 1})
-         explosions.add(boss->x + side * 90, GROUND - 8, 0.9f, CREAM, ROCK_DARK);
+         explosions.add(boss->x + side * 90, GROUND - 8, 0.9f, STONE);
      }
 
      bool burning = boss->move == Boss::Falling || boss->move == Boss::Changing;
      if (burning && !lost() && rand() % 9 == 0)
      {
-       explosions.add(boss->x + randomBetween(-120, 120), boss->y + randomBetween(-45, 45), randomBetween(0.6f, 1.6f), CREAM, RED);
+       explosions.add(boss->x + randomBetween(-120, 120), boss->y + randomBetween(-45, 45), randomBetween(0.6f, 1.6f), METAL);
        shake.hit(8);
        bangLarge.play();
      }
@@ -981,7 +981,7 @@ class Game
      if (ramming() && !rammedBoss && boss->vulnerable() && boss->touches(ship->x, ship->y, PLAYER_RADIUS))
      {
        rammedBoss = true;
-       explosions.add(ship->x, ship->y, 0.9f, CREAM, GOLD);
+       explosions.add(ship->x, ship->y, 0.9f, SCRAP);
        bangLarge.play();
        shake.hit(8);
        hitBoss(RAM_POWER);
@@ -1045,7 +1045,7 @@ class Game
        if (e->name == "asteroid" || e->name == "minion" || e->name == "bolt")
        {
          e->life = false;
-         explosions.add(e->x, e->y, e->name == "bolt" ? 0.2f : e->R / LARGE_RADIUS, ROCK_LIGHT, ROCK_DARK);
+         explosions.add(e->x, e->y, e->name == "bolt" ? 0.2f : e->R / LARGE_RADIUS, STONE);
        }
    }
 
@@ -1058,7 +1058,7 @@ class Game
      stopTime(0.35f); // ostatni strzal: stop-klatka, potem zwolnione tempo
      slow = 1.6f;
      shake.hit(ScreenShake::MAX_SHAKE);
-     explosions.add(boss->x, boss->y, 3, CREAM, RED);
+     explosions.add(boss->x, boss->y, 3, METAL);
      sounds.music.calm(won ? 6 : 3); // cisza dla wybuchu i fanfary
      sounds.alarm.stop();
      sounds.saucer.stop();
@@ -1180,7 +1180,7 @@ class Game
      int shieldMs = sinceHit.seconds() * 1000;
      bool shipVisible = !lost() && (won || shieldMs >= SHIELD_TIME * 1000 || shieldMs / 150 % 2 == 0);
      if (shipVisible && ship->thrust)
-       drawFlame(window, ship->x, ship->y, ship->angle);
+       drawFlame(window, art.fire, ship->x, ship->y, ship->angle);
      if (!lost())
        drawDash();
      if (active(SHIELD))
@@ -1190,7 +1190,7 @@ class Game
      for (auto e : entities)
      {
        if (e->name == "rocket")
-         drawFlame(window, e->x, e->y, e->angle, 0.5f);
+         drawFlame(window, art.fire, e->x, e->y, e->angle, 0.5f);
        if (e->name == "bullet")
        {
          const bullet *b = static_cast<bullet *>(e);
@@ -1201,7 +1201,7 @@ class Game
      }
      drawMuzzleFlash();
      pops.draw(window, art.shots);
-     explosions.draw(window);
+     explosions.draw(window, art.effects);
      window.setView(board);
      if (titleShown)
        drawSuperTitle(window, font, who.attackName, 1 - max(0.f, freeze) / SUPER_TITLE);

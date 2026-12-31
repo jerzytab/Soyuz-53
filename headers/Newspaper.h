@@ -175,8 +175,8 @@ inline void drawDeadHeart(RenderTarget &target, const BoardArt &art, float t)
     for (auto &place : places)
         art.motor.drawMiddle(target, x + place[0], place[1], 0.85f, place[2]);
     art.core.drawMiddle(target, x - 20, 588, 0.42f, 40);
-    drawFire(target, x - 250, 690, 52, t);
-    drawFire(target, x + 110, 690, 62, t + 2);
+    drawFire(target, art.fire, x - 250, 690, 52, t);
+    drawFire(target, art.fire, x + 110, 690, 62, t + 2);
 }
 
 // Zdjecie prasowe: scena z gry w szarosciach i rastrze drukarskim

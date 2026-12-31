@@ -74,8 +74,8 @@ inline void drawTsarBeaten(RenderTarget &target, const StoryArt &art, int shot, 
     drawMoon(target, board, 30, 40);
     drawSmoke(target, board.smoke, W * 0.3f, 640, t + 2);
     board.king.drawMiddle(target, W * 0.3f, 650, 0.62f, -84);
-    drawFire(target, W * 0.3f + 60, 705, 40, t);
-    drawFire(target, W * 0.3f - 120, 712, 26, t + 2);
+    drawFire(target, board.fire, W * 0.3f + 60, 705, 40, t);
+    drawFire(target, board.fire, W * 0.3f - 120, 712, 26, t + 2);
     if (shot == 0)
     {
         drawShiningStar(target, board, W * 0.3f + 40, 420 - 14 * t, 0.7f, t);
@@ -177,8 +177,8 @@ inline void drawSaucerHit(RenderTarget &target, const StoryArt &art, int shot, f
         const float x = W * 0.6f - t * 12, y = 200 + t * 26;
         drawSmoke(target, board.smoke, x + 60, y - 70, t + 3);
         drawSaucer(target, board.saucer, x, y, 0.7f, 16 + sin(t * 7) * 3, t);
-        drawFire(target, x - 130, y + 20, 52, t);
-        drawFire(target, x + 60, y + 78, 66, t + 2);
+        drawFire(target, board.fire, x - 130, y + 20, 52, t);
+        drawFire(target, board.fire, x + 60, y + 78, 66, t + 2);
         return;
     }
     Camera camera(target, W / 2, H / 2, shot == 1 ? 1 + 0.02f * beat : 1.05f + 0.05f * t, t, 1.2f + 3 * beat);
@@ -188,7 +188,7 @@ inline void drawSaucerHit(RenderTarget &target, const StoryArt &art, int shot, f
     {
         drawSaucer(target, board.saucer, W / 2, 350, 1.25f, 8, t);
         drawGlow(target, W / 2 + 20, 240, 190 + 150 * beat, Color(70 + 150 * beat, 20 + 30 * beat, 15));
-        drawFire(target, W / 2 - 260, 415, 60, t);
+        drawFire(target, board.fire, W / 2 - 260, 415, 60, t);
         return;
     }
     // Przeswietlenie: sam cien talerza, a w kopule wiruje maszyna
@@ -258,9 +258,9 @@ inline void drawFlyInside(RenderTarget &target, const StoryArt &art, int shot, f
         drawGlow(target, hole.x, hole.y, 110, Color(190, 70, 20));
         if (way < 1)
             drawRocket(target, art.rocket, -120 + (hole.x + 120) * way, 480 + (hole.y - 480) * way, 0.62f * (1 - way) + 0.05f, 72, t);
-        drawFire(target, hole.x + 48, hole.y + 62, 34, t + 1);
-        drawFire(target, hole.x - 44, hole.y + 52, 24, t + 3);
-        drawFire(target, x + 150, y + 85, 58, t);
+        drawFire(target, board.fire, hole.x + 48, hole.y + 62, 34, t + 1);
+        drawFire(target, board.fire, hole.x - 44, hole.y + 52, 24, t + 3);
+        drawFire(target, board.fire, x + 150, y + 85, 58, t);
         return;
     }
     Camera camera(target, W / 2, H / 2 + 60, 1.02f, t, 4);

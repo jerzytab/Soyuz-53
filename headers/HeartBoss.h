@@ -147,7 +147,7 @@ class HeartBoss: public Boss
      if (flying())
        for (float lane : lanes)
        {
-         drawFlame(target, laneX, lane, laneSide > 0 ? 0 : 180, 1.7f);
+         drawFlame(target, art.fire, laneX, lane, laneSide > 0 ? 0 : 180, 1.7f);
          drawMotor(target, art.motorHot, laneX, lane, laneSide > 0 ? 0 : 180, 1, tint);
        }
 

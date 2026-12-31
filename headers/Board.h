@@ -3,6 +3,7 @@
 // Wyglad rozgrywki: kolaz z tych samych plakatow co intro. Wycinki leza w images/game
 
 #include "Commander.h"
+#include "Effects.h"
 #include "Poster.h"
 #include "Shots.h"
 #include <string>
@@ -18,6 +19,8 @@ struct BoardArt
     Poster cosmos{"game/cosmos.jpg"}, earth{"game/earth.png"}, sputnik{"game/sputnik.png"};
     CommanderArt commanders;
     ShotArt shots;
+    EffectArt effects;
+    Poster fire{"effects/fire.png"}; // cztery klatki, podstawa na dole
     Poster ship{"game/ship.png"};
     Poster rocks[3] = {{"game/rock1.png"}, {"game/rock2.png"}, {"game/rock3.png"}};
     Poster crew{"intro/crew.png"}, pilots{"intro/pilots.png"};
@@ -126,17 +129,19 @@ inline void drawHeart(RenderTarget &target, const Poster &core, const Poster &mo
 }
 
 // Plomien z dyszy rakiety; angle jak w Entity
-inline void drawFlame(RenderTarget &target, float x, float y, float angle, float size = 1)
+inline void drawFlame(RenderTarget &target, const Poster &fire, float x, float y, float angle, float size = 1)
 {
     Transform place;
     place.translate(x, y).rotate(angle).scale(size, size);
-    Vector2f nozzle = place.transformPoint(-42, 0);
-    drawGlow(target, nozzle.x, nozzle.y, 46 * size, Color(170, 95, 35));
-    float tail = 34 + rand() % 18;
-    for (float scale : {1.f, 0.6f})
-        drawPolygon(target, {place.transformPoint(-38, -6 * scale),
-                             place.transformPoint(-40 - tail * scale, 0),
-                             place.transformPoint(-38, 6 * scale)}, scale == 1 ? RED : GOLD);
+    const Vector2f nozzle = place.transformPoint(-36, 0);
+    drawGlow(target, nozzle.x, nozzle.y, 46 * size, Color(150, 80, 30));
+    const int width = fire.width() / 4;
+    Sprite flame(fire.texture, IntRect(rand() % 4 * width, 0, width, fire.height()));
+    flame.setOrigin(width / 2, fire.height());
+    flame.setPosition(nozzle);
+    flame.setRotation(angle - 90); // plomien idzie do tylu
+    flame.setScale(0.085f * size, (0.15f + rand() % 8 * 0.01f) * size);
+    target.draw(flame);
 }
 
 // Pasek z papieru jak podpis w intro: czerwone pole z wynikiem, dalej stan kadluba
@@ -323,20 +328,17 @@ inline void drawSmoke(RenderTarget &target, const Poster &smoke, float x, float 
     }
 }
 
-inline void drawFire(RenderTarget &target, float x, float y, float size, float t)
+inline void drawFire(RenderTarget &target, const Poster &fire, float x, float y, float size, float t)
 {
-    float flicker = 0.85f + 0.3f * filmNoise(t, int(x));
+    const float flicker = 0.85f + 0.3f * filmNoise(t, int(x));
     drawGlow(target, x, y - size * 0.4f, size * 2.6f * flicker, Color(150, 50, 15));
-    const Color colors[] = {INK, RED, GOLD, CREAM};
-    const float scales[] = {1.12f, 1, 0.66f, 0.3f};
-    for (int layer = 0; layer < 4; layer++)
-        for (int i = -1; i <= 1; i++) // trzy jezyki, srodkowy najwyzszy
-        {
-            float k = scales[layer], tall = size * (i ? 0.95f : 1.5f) * (0.8f + 0.4f * filmNoise(t, int(x) + i + 5)) * k;
-            float px = x + i * size * 0.42f, lean = size * 0.35f * (filmNoise(t, int(x) + i + 9) - 0.3f);
-            drawPolygon(target, {{px - size * 0.36f * k, y}, {px - size * 0.3f * k, y - tall * 0.35f}, {px + lean, y - tall},
-                                 {px + size * 0.3f * k, y - tall * 0.4f}, {px + size * 0.36f * k, y}}, colors[layer]);
-        }
+    const int width = fire.width() / 4, frame = (int(t * 12) + int(fabs(x))) % 4;
+    Sprite flame(fire.texture, IntRect(frame * width, 0, width, fire.height()));
+    flame.setOrigin(width / 2, fire.height() - 6);
+    flame.setPosition(x, y);
+    const float scale = size * 1.9f / fire.height();
+    flame.setScale(scale, scale * flicker);
+    target.draw(flame);
 }
 
 // time: sekundy od konca gry. Najpierw widac wybuch, potem ciecie na plakat z wrakiem
@@ -369,9 +371,9 @@ inline void drawGameOver(RenderTarget &target, const Font &font, const BoardArt 
 
     float fall = 1 - min(1.f, t / landing);
     art.wreckTail.drawMiddle(target, wreckX - 185 - 260 * fall, ground - 62 - 420 * fall, 0.72f, -64 - 90 * fall);
-    drawFire(target, wreckX - 60, ground + 8, 44 * min(1.f, max(0.f, t - landing) * 3), t);
+    drawFire(target, art.fire, wreckX - 60, ground + 8, 44 * min(1.f, max(0.f, t - landing) * 3), t);
     art.wreckNose.drawMiddle(target, wreckX + 95 - 330 * fall, ground - 62 - 560 * fall, 0.82f, 152);
-    drawFire(target, wreckX + 42, ground - 142, 28 * min(1.f, max(0.f, t - landing) * 3), t + 3);
+    drawFire(target, art.fire, wreckX + 42, ground - 142, 28 * min(1.f, max(0.f, t - landing) * 3), t + 3);
     art.wreckFin.drawMiddle(target, wreckX + 270 + 200 * fall, ground - 30 - 500 * fall, 0.62f, 28 + 200 * fall);
 
     // Ziemia pelna kosci, przed wrakiem

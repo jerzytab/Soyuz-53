@@ -158,8 +158,8 @@ inline void drawFallenSaucer(RenderTarget &target, const StoryArt &story, float 
 {
     drawSmoke(target, story.board.smoke, x + 330 * scale, y - 110 * scale, t + 3);
     drawSaucer(target, story.board.saucer, x, y, scale, -9, t);
-    drawFire(target, x + 230 * scale, y + 30 * scale, 62 * scale, t);
-    drawFire(target, x - 260 * scale, y + 80 * scale, 50 * scale, t + 2);
+    drawFire(target, story.board.fire, x + 230 * scale, y + 30 * scale, 62 * scale, t);
+    drawFire(target, story.board.fire, x - 260 * scale, y + 80 * scale, 50 * scale, t + 2);
 }
 
 // Sztandar nad rozbitym statkiem obcych

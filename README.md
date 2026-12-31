@@ -150,7 +150,7 @@ Recordings from Wikimedia Commons, which marks them as public domain:
 
 ## Posters
 
-The stories, the ending and the gameplay graphics are collages cut from scans of real posters. Wikimedia Commons marks all nine as public domain:
+The stories, the ending and the gameplay graphics are collages cut from scans of real posters. So are the explosions, debris, fire and smoke. Wikimedia Commons marks all nine as public domain:
 
 - D. Moor, [*Рождество*](https://commons.wikimedia.org/wiki/File:1921._Рождество.jpg) (Christmas), 1921
 - [*Добролёт*](https://commons.wikimedia.org/wiki/File:Добролёт._Аэрофотосъёмка._Съёмка_с_самолёта_ускоряет_землеустройство.jpg), aerial photography poster, 1925

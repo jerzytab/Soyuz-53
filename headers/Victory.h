@@ -157,8 +157,8 @@ inline void drawVictoryPoster(RenderTarget &target, const Font &font, const Boar
     disc.setScale(0.72f, 0.72f);
     disc.setRotation(9);
     target.draw(disc);
-    drawFire(target, heroX + 205, 655 + drop, 46, t);
-    drawFire(target, heroX - 60, 634 + drop, 34, t + 2);
+    drawFire(target, art.fire, heroX + 205, 655 + drop, 46, t);
+    drawFire(target, art.fire, heroX - 60, 634 + drop, 34, t + 2);
 
     // Wiwatujacy tlum podskakuje
     const float top = 668 + 200 * (1 - easeOut((t - 0.3f) / 0.5f)) - fabs(sin(t * 3.2f)) * 7;
