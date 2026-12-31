@@ -14,9 +14,11 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 
 ![Gameplay: the ship shoots asteroids above the Earth](docs/game.gif)
 
-- Survive three waves of asteroids, each bigger and faster than the last. Every asteroid is worth 10 points, and large ones break into two small ones.
-- Then the alien ship from 1953 arrives. It marks its target in red before it fires the beam, so move away in time. At half strength it speeds up. Shoot it down for 500 extra points.
-- The ship starts with 100% hull. A large asteroid takes 35%, a small one or the beam 15%, and hitting the alien ship 35%. At 0% the game is over.
+- Survive three waves, each bigger and faster than the last. Every asteroid is worth 10 points, and large ones break into two small ones.
+- Alien helpers join the waves: scouts shoot at you, masks hunt you, and mines burst into shards when you come close. Shoot a mine from afar.
+- Then the alien ship from 1953 arrives. The fight has three acts with different attacks: aimed beams, volleys, ramming, called helpers, rings of bullets and a beam that sweeps the whole board. Red areas and glowing lights warn you before each blow. In the last act the ship shows its face. Shoot it down for 500 extra points.
+- The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting the alien ship 35%. At 0% the game is over.
+- The crew repairs 25% after each wave, and the whole hull before the last fight.
 - Mission control (ЦУП) reports on the radio when you do well, and when you do not.
 - The 10 best scores are kept in `leaderboard_score.txt` next to the game.
 

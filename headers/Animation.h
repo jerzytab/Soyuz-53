@@ -13,7 +13,7 @@ class Animation
    Animation(){}
 
    // size: dluzszy bok na planszy w pikselach. Srodek obrazka jest srodkiem obiektu, tak jak w kolizjach
-   Animation(Texture &t, float size)
+   Animation(const Texture &t, float size)
    {
      sprite.setTexture(t);
      sprite.setOrigin(t.getSize().x/2.f, t.getSize().y/2.f);

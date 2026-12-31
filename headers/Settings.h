@@ -18,8 +18,8 @@ const char *const DIFFICULTY_NAMES[3][2] = {
     {"ОБЫЧНАЯ", "Normal"},
     {"ТРУДНАЯ", "Hard"},
 };
-const float DIFFICULTY_ASTEROIDS[3] = {0.6f, 1, 1.5f}; // mnoznik liczby asteroid
-const int BOSS_STRENGTH[3] = {40, 65, 95};                // tyle trafien wytrzymuje statek obcych
+const float DIFFICULTY_ASTEROIDS[3] = {0.6f, 1, 1.4f}; // mnoznik liczby asteroid
+const int BOSS_STRENGTH[3] = {75, 120, 160};              // tyle trafien wytrzymuje statek obcych
 
 const char *const SETTING_NAMES[][2] = {
     {"МУЗЫКА", "Music"},

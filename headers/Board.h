@@ -17,7 +17,8 @@ struct BoardArt
     Poster crew{"intro/crew.png"}, pilots{"intro/pilots.png"};
     Poster mask{"game/mask.png"}, bones{"game/bones.png"}, smoke{"game/smoke.png"}; // koniec gry
     Poster wreckNose{"game/wreck_nose.png"}, wreckTail{"game/wreck_tail.png"}, wreckFin{"game/wreck_fin.png"};
-    Poster saucer{"game/saucer.png"}, beam{"intro/beam.jpg", true};
+    Poster saucer{"game/saucer.png"}, beam{"intro/beam.jpg", true}, bolt{"game/bolt.png"};
+    Poster minions[3] = {{"game/scout.png"}, {"game/hunter.png"}, {"game/mine.png"}}; // kolejnosc jak w MinionKind
     Poster heroes{"game/heroes.png"}, march{"intro/march.jpg"}; // zwyciestwo
 };
 
@@ -85,6 +86,8 @@ inline void drawBossHealth(RenderTarget &target, const Font &font, float part)
     drawLabel(target, font, "ПРИШЕЛЬЦЫ", 22, W - 462, 12, RED);
     drawPolygon(target, {{W - 262, 12}, {W - 22, 12}, {W - 22, 40}, {W - 262, 40}}, INK);
     drawPolygon(target, {{W - 258, 16}, {W - 258 + 232 * part, 16}, {W - 258 + 232 * part, 36}, {W - 258, 36}}, RED);
+    for (int i = 1; i < 3; i++) // granice aktow
+        drawPolygon(target, {{W - 260 + 232 * i / 3.f, 16}, {W - 256 + 232 * i / 3.f, 16}, {W - 256 + 232 * i / 3.f, 36}, {W - 260 + 232 * i / 3.f, 36}}, CREAM);
 }
 
 // Pauza: przyciemniona plansza i dwa paski papieru; selected: 0 - dalej, 1 - do menu

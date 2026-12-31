@@ -4,6 +4,7 @@
 
 #include <SFML/Audio.hpp>
 #include <SFML/Graphics.hpp>
+#include <algorithm>
 #include <list>
 #include <math.h>
 #include <stdlib.h>
@@ -20,6 +21,7 @@
 #include "Effects.h"
 #include "Intro.h"
 #include "Leaderboard.h"
+#include "Minion.h"
 #include "Player.h"
 #include "Settings.h"
 #include "Sounds.h"
@@ -36,24 +38,30 @@ const int PLAYER_RADIUS = 20;
 const int LARGE_RADIUS = 25;
 const int SMALL_RADIUS = 15;
 const int BEAM_DAMAGE = 15;
+const int BOLT_DAMAGE = 10;
+const int MINION_DAMAGE = 15;
+const int WAVE_REPAIR = 25; // tyle kadluba naprawia zaloga po kazdej fali
+const int MAX_MINIONS = 2; // tylu naraz wysyla fala
 const int BOSS_BONUS = 500;
 const int PRAISE_EVERY = 100; // co tyle punktow pochwala z centrum
 const float WAVE_BREAK = 2.5f;
 const float VICTORY_CUT = 0.5f; // od upadku statku obcych do plakatu
 
-// Duze asteroidy w fali na planszy szerokosci MIN_W; na szerszej jest ich proporcjonalnie wiecej
+// Duze asteroidy na planszy szerokosci MIN_W (na szerszej proporcjonalnie wiecej) i mini przeciwnicy
 struct Wave
 {
     int asteroids;
     float speed;
+    int minions[3]; // kolejnosc jak w MinionKind
     const char *russian, *english;
 };
 const Wave WAVES[] = {
-    {5, 1, "СВЯЗЬ УСТАНОВЛЕНА", "Contact established"},
-    {7, 1.15f, "ВОЛНА 2: ИХ БОЛЬШЕ!", "Wave 2: there are more of them!"},
-    {9, 1.3f, "ВОЛНА 3: ДЕРЖИТЕСЬ!", "Wave 3: hold on!"},
+    {4, 1, {1, 0, 0}, "СВЯЗЬ УСТАНОВЛЕНА", "Contact established"},
+    {5, 1.1f, {1, 2, 0}, "ВОЛНА 2: ЗА ВАМИ ПОГОНЯ!", "Wave 2: you are being hunted!"},
+    {6, 1.2f, {2, 1, 2}, "ВОЛНА 3: ОСТОРОЖНО, МИНЫ!", "Wave 3: watch out for the mines!"},
 };
 const int WAVE_COUNT = 3;
+const float MINION_EVERY = 5; // sekundy miedzy mini przeciwnikami
 const int WAVE_SPAWN = 100; // srednio co tyle klatek dolatuje kolejna asteroida z fali
 
 // Widok width x height na srodku ekranu; przy innych proporcjach zostaja pasy po bokach
@@ -90,7 +98,7 @@ class Game
    Game(RenderWindow &window, Sounds &sounds, const Settings &settings)
        : window(window), sounds(sounds), settings(settings), board(fitView(window.getSize(), W, H)),
          density(W / MIN_W * settings.asteroids()), dispatch(sounds, now),
-         sinceShot(now), sinceHit(now), sinceWave(now), sinceEnd(now), boss(settings.bossStrength())
+         sinceShot(now), sinceHit(now), sinceWave(now), sinceMinion(now), sinceEnd(now), boss(settings.bossStrength())
    {
      window.setView(board);
      font.loadFromFile(SOVIET_FONT);
@@ -204,12 +212,20 @@ class Game
      waveOver = false;
      if (bossHere())
      {
-       dispatch.send("ЦЕЛЬ ОБНАРУЖЕНА! ОГОНЬ!", "Target found! Fire!", true);
+       hull = FULL_HULL; // do ostatniej walki statek leci naprawiony
+       dispatch.send("КОРПУС ПОЧИНЕН. ЦЕЛЬ РЯДОМ!", "Hull repaired. The target is close!", true);
        sounds.alarm.play();
        return;
      }
      dispatch.send(WAVES[wave].russian, WAVES[wave].english, wave > 0);
+     if (wave > 0)
+       hull = min(FULL_HULL, hull + WAVE_REPAIR);
      coming = max(1.f, round(WAVES[wave].asteroids * density));
+     comingMinions.clear();
+     for (int kind : {SCOUT, HUNTER, MINE})
+       for (int i = round(WAVES[wave].minions[kind] * settings.asteroids()); i > 0; i--)
+         comingMinions.push_back(MinionKind(kind));
+     sinceMinion.restart();
      for (int i = (coming + 1) / 2; i > 0; i--)
        launchAsteroid();
    }
@@ -245,12 +261,16 @@ class Game
      return a;
    }
 
-   int countAsteroids() const
+   minion *addMinion(MinionKind kind, float x, float y)
    {
-     int count = 0;
-     for (auto e : entities)
-       count += e->name == "asteroid";
-     return count;
+     minion *m = new minion(kind, art.minions[kind].texture, x, y, ship);
+     entities.push_back(m);
+     return m;
+   }
+
+   int count(const string &name) const
+   {
+     return count_if(entities.begin(), entities.end(), [&](Entity *e) { return e->name == name && e->life; });
    }
 
    void update()
@@ -259,6 +279,7 @@ class Game
      collide();
      if (fighting() && !bossHere())
        updateWave();
+     updateMinions();
      if (bossHere())
        updateBoss();
      finish();
@@ -308,13 +329,74 @@ class Game
            b->life = false;
            breakAsteroid(a);
          }
-         if (a->name == "player" && b->name == "asteroid" && vulnerable())
+         if (a->name == "minion" && b->name == "bullet")
+         {
+           b->life = false;
+           hurtMinion(static_cast<minion *>(a));
+         }
+         if (a->name != "player" || !vulnerable())
+           continue;
+         if (b->name == "asteroid")
          {
            b->life = false;
            explosions.add(b->x, b->y, b->R / LARGE_RADIUS, ROCK_LIGHT, ROCK_DARK);
            damage(b->R == LARGE_RADIUS ? LARGE_DAMAGE : SMALL_DAMAGE);
          }
+         else if (b->name == "minion" || b->name == "bolt")
+         {
+           b->life = false;
+           bool small = b->name == "bolt";
+           explosions.add(b->x, b->y, small ? 0.4f : 1, CREAM, small ? GOLD : RED);
+           damage(small ? BOLT_DAMAGE : MINION_DAMAGE);
+         }
        }
+   }
+
+   void hurtMinion(minion *m)
+   {
+     m->hurt();
+     bangSmall.play();
+     if (m->health > 0)
+     {
+       explosions.add(m->x, m->y, 0.2f, CREAM, GOLD);
+       return;
+     }
+     m->life = false;
+     explosions.add(m->x, m->y, 0.9f, CREAM, RED);
+     addScore(MINION_TYPES[m->kind].points);
+   }
+
+   void shoot(float x, float y, float direction, float speed)
+   {
+     entities.push_back(new bolt(art.bolt.texture, x, y, direction, speed));
+   }
+
+   // Strzaly zwiadowcow i wybuchy min
+   void updateMinions()
+   {
+     if (!fighting())
+       return;
+     vector<minion *> acting; // osobno, bo strzal dopisuje pocisk do entities
+     for (auto e : entities)
+       if (e->name == "minion" && e->life)
+         acting.push_back(static_cast<minion *>(e));
+     for (minion *m : acting)
+     {
+       if (m->fires)
+       {
+         m->fires = false;
+         shoot(m->x, m->y, atan2(ship->y - m->y, ship->x - m->x), 4.2f);
+         sounds.radio.play();
+       }
+       if (m->explodes)
+       {
+         m->life = false;
+         explosions.add(m->x, m->y, 1.3f, CREAM, RED);
+         bangLarge.play();
+         for (int i = 0; i < 8; i++)
+           shoot(m->x, m->y, i * 6.2831853f / 8, 3.6f);
+       }
+     }
    }
 
    void breakAsteroid(Entity *rock)
@@ -336,8 +418,9 @@ class Game
    {
      if (!fighting()) // pociski w locie po koncu gry juz nie licza sie do wyniku
        return;
+     bool praised = score / PRAISE_EVERY != (score + points) / PRAISE_EVERY;
      score += points;
-     if (bossHere() || score % PRAISE_EVERY != 0)
+     if (bossHere() || !praised)
        return;
      const char *praise[][2] = {
          {"ОТЛИЧНАЯ РАБОТА, СОЮЗ!", "Excellent work, Soyuz!"},
@@ -374,10 +457,18 @@ class Game
 
    void updateWave()
    {
-     int left = countAsteroids();
+     int left = count("asteroid"), minions = count("minion");
+     if (!comingMinions.empty() && minions < MAX_MINIONS && sinceMinion.seconds() > MINION_EVERY)
+     {
+       int i = rand() % comingMinions.size();
+       bool fromLeft = ship->x > W / 2; // z dalszego brzegu
+       addMinion(comingMinions[i], fromLeft ? -55 : W + 55, randomBetween(140, H - 140));
+       comingMinions.erase(comingMinions.begin() + i);
+       sinceMinion.restart();
+     }
      if (coming > 0 && (left < 2 || rand() % int(WAVE_SPAWN / density) == 0))
        launchAsteroid();
-     else if (coming == 0 && left == 0 && !waveOver)
+     else if (coming == 0 && left + minions == 0 && comingMinions.empty() && !waveOver)
      {
        waveOver = true;
        sinceWave.restart();
@@ -388,17 +479,14 @@ class Game
 
    void updateBoss()
    {
-     if (boss.update(ship->x, ship->y) && fighting())
-     {
-       if (boss.phase == Boss::Aiming)
-         sounds.saucer.play();
-       if (boss.phase == Boss::Firing)
-         sounds.hit.play();
-       if (boss.phase == Boss::Hunting && countAsteroids() < 6)
-         throwAsteroids(boss.angry() ? 2 : 1);
-     }
+     if (boss.update(ship->x, ship->y, count("minion")) && fighting())
+       announce();
+     if (fighting())
+       for (const Boss::Order &order : boss.orders)
+         obey(order);
 
-     if (boss.phase == Boss::Falling && rand() % 9 == 0)
+     bool burning = boss.move == Boss::Falling || boss.move == Boss::Changing;
+     if (burning && !lost() && rand() % 9 == 0)
      {
        explosions.add(boss.x + randomBetween(-120, 120), boss.y + randomBetween(-45, 45), randomBetween(0.6f, 1.6f), CREAM, RED);
        shake.hit(8);
@@ -412,11 +500,12 @@ class Game
        e->life = false;
        explosions.add(e->x, e->y, 0.2f, CREAM, GOLD);
        bangSmall.play();
-       if (!fighting())
+       if (!fighting() || !boss.hit())
          continue;
-       if (boss.phase != Boss::Arriving)
-         addScore(10);
-       if (boss.hit())
+       addScore(10);
+       if (boss.move == Boss::Changing)
+         changeAct();
+       if (!boss.alive())
          win();
      }
 
@@ -426,17 +515,55 @@ class Game
        damage(BEAM_DAMAGE);
    }
 
-   // Statek obcych ciska male asteroidy w strone gracza
-   void throwAsteroids(int count)
+   // Dzwiek zapowiadajacy ruch bossa
+   void announce()
    {
-     float aim = atan2(ship->y - boss.y, ship->x - boss.x);
-     for (int i = 0; i < count; i++)
+     if (boss.move == Boss::Beam || boss.move == Boss::Sweep || boss.move == Boss::Ring)
+       sounds.saucer.play();
+     if (boss.move == Boss::Charge)
+       sounds.alarm.play();
+     if (boss.move == Boss::Volley || boss.move == Boss::Call || boss.move == Boss::Rocks)
+       sounds.count.play();
+   }
+
+   void obey(const Boss::Order &order)
+   {
+     if (order.kind == Boss::Order::Bolt)
      {
-       float angle = aim + (i - (count - 1) / 2.f) * 0.7f;
-       asteroid *a = addAsteroid(false, boss.x + cos(angle) * 100, boss.y + sin(angle) * 60);
-       a->dx = cos(angle) * 4;
-       a->dy = sin(angle) * 4;
+       shoot(order.x, order.y, order.direction, order.speed);
+       if (sounds.hit.getStatus() != Sound::Playing)
+         sounds.hit.play();
      }
+     if (order.kind == Boss::Order::Rock)
+     {
+       asteroid *a = addAsteroid(false, order.x + cos(order.direction) * 100, order.y + sin(order.direction) * 60);
+       a->dx = cos(order.direction) * order.speed;
+       a->dy = sin(order.direction) * order.speed;
+     }
+     if (order.kind == Boss::Order::Scout || order.kind == Boss::Order::Hunter)
+       addMinion(order.kind == Boss::Order::Scout ? SCOUT : HUNTER, order.x, order.y);
+   }
+
+   // Miedzy aktami plansza sie czysci, zeby gracz mial chwile oddechu
+   void changeAct()
+   {
+     clearEnemies();
+     sounds.saucer.stop();
+     sounds.hit.play();
+     if (boss.act == 0)
+       dispatch.send("ОН ИДЁТ НА ТАРАН!", "He is going to ram us!", true);
+     else
+       dispatch.send("ОН ПОКАЗАЛ ЛИЦО!", "It has shown its face!", true);
+   }
+
+   void clearEnemies()
+   {
+     for (auto e : entities)
+       if (e->name == "asteroid" || e->name == "minion" || e->name == "bolt")
+       {
+         e->life = false;
+         explosions.add(e->x, e->y, e->name == "bolt" ? 0.2f : e->R / LARGE_RADIUS, ROCK_LIGHT, ROCK_DARK);
+       }
    }
 
    void win()
@@ -446,18 +573,13 @@ class Game
      sounds.alarm.stop();
      sounds.saucer.stop();
      dispatch.send("ЦЕЛЬ УНИЧТОЖЕНА! УРА!", "Target destroyed! Hooray!", false, true);
-     for (auto e : entities)
-       if (e->name == "asteroid")
-       {
-         e->life = false;
-         explosions.add(e->x, e->y, e->R / LARGE_RADIUS, ROCK_LIGHT, ROCK_DARK);
-       }
+     clearEnemies();
    }
 
    // Zapis wyniku i dzwieki zakonczenia; przy wygranej najpierw spada statek obcych
    void finish()
    {
-     if (!ended && (lost() || boss.phase == Boss::Gone))
+     if (!ended && (lost() || boss.move == Boss::Gone))
      {
        place = saveScore(score);
        ended = true;
@@ -507,7 +629,7 @@ class Game
 
      window.setView(shaken);
      if (bossHere())
-       boss.draw(window, art.saucer, art.beam);
+       boss.draw(window, art.saucer, art.beam, art.mask);
      // Statek miga, dopoki jest nietykalny
      int shieldMs = sinceHit.seconds() * 1000;
      bool shipVisible = !lost() && (won || shieldMs >= SHIELD_TIME * 1000 || shieldMs / 150 % 2 == 0);
@@ -536,7 +658,7 @@ class Game
 
    float now = 0; // sekundy gry bez pauz
    Dispatch dispatch;
-   Stopwatch sinceShot, sinceHit, sinceWave, sinceEnd;
+   Stopwatch sinceShot, sinceHit, sinceWave, sinceMinion, sinceEnd;
 
    list<Entity *> entities;
    player *ship = nullptr;
@@ -546,6 +668,7 @@ class Game
 
    int score = 0, hull = FULL_HULL, place = 0;
    int wave = 0, coming = 0; // coming: asteroidy fali, ktore jeszcze nie wlecialy
+   vector<MinionKind> comingMinions;
    bool waveOver = false;
    bool playing = true, paused = false;
    int pauseItem = 0;
