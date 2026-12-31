@@ -24,7 +24,7 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 - The last boss is the heart of the ship, a star of five engines. It spins them like a windmill, sends them flying across the board and sweeps it with two beams. In the end its shield cracks and the burning Star of Bethlehem comes out.
 - Each boss is worth 500 extra points.
 - The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting a boss 35%. At 0% the game is over, but you can try the same mission again. You get back the score and the Katyusha charge you started it with.
-- Reaching a mission unlocks it for good. From then on Play lets you choose where to start.
+- Play opens the mission list. At first only the Moon is open. Beating a boss unlocks the next mission for good.
 - The crew repairs 25% after each wave, and the whole hull before each boss and each mission.
 - Dodge with a short dash. Nothing can hurt the ship during it, and the ring around the ship shows when the next one is ready.
 - Accurate shots charge the Katyusha. A full charge launches 12 homing rockets and sweeps enemy bullets off the board.

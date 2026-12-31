@@ -1,6 +1,6 @@
 #pragma once
 
-// Wybor misji: odblokowane misje jako obrazki na kartce papieru
+// Wybor misji: obrazki na kartce papieru, a nieodblokowane misje pod pieczatka
 
 #include "Game.h"
 #include <string>
@@ -51,25 +51,38 @@ inline void drawMissionPicture(RenderTarget &target, const MissionArt &art, Plac
     }
 }
 
-// count: ile misji pokazac; width: szerokosc kartki
-inline void drawMissions(RenderTarget &target, const Font &font, const MissionArt &art, int count, int selected, float width, float t)
+// Zablokowana misja: obrazek ginie w mroku, a na nim ukosna pieczatka
+inline void drawLock(RenderTarget &target, const Font &font, float x, float y, float w, float h)
 {
-    const bool tight = count > 2; // trzy misje mieszcza sie tylko w nizszych wierszach
-    for (int i = 0; i < count; i++)
+    drawPolygon(target, {{x, y}, {x + w, y}, {x + w, y + h}, {x, y + h}}, Color(INK.r, INK.g, INK.b, 215));
+    const float middle = x + w / 2, top = y + h / 2 - 22, half = 104;
+    for (float grow : {5.f, 0.f})
+        drawPolygon(target, {{middle - half - grow, top + 6 - grow}, {middle + half + 6 + grow, top - 6 - grow},
+                             {middle + half - 4 + grow, top + 40 + grow}, {middle - half - 8 - grow, top + 50 + grow}}, grow > 0 ? CREAM : RED);
+    drawLabel(target, font, "ЗАКРЫТО", 28, middle, top + 3, CREAM, 0.5);
+}
+
+// Wszystkie misje; dalsze niz unlocked sa zablokowane. width: szerokosc kartki
+inline void drawMissions(RenderTarget &target, const Font &font, const MissionArt &art, int unlocked, int selected, float width, float t)
+{
+    for (int i = 0; i < MISSION_COUNT; i++)
     {
         const Mission &mission = MISSIONS[i];
-        const float y = 158 + i * (tight ? 176 : 258), h = tight ? 122 : 196, w = min(400.f, width * 0.45f), x = width - 48 - w;
-        const bool active = i == selected;
+        const float y = 158 + i * 176, h = 122, w = min(400.f, width * 0.45f), x = width - 48 - w;
+        const bool active = i == selected, locked = i >= unlocked;
         if (active)
         {
             drawPolygon(target, {{-20, y - 25}, {width + 21, y - 29}, {width - 2, y + h + 25}, {-20, y + h + 27}}, INK);
             drawPolygon(target, {{-20, y - 20}, {width + 14, y - 24}, {width - 8, y + h + 20}, {-20, y + h + 22}}, GOLD);
-            drawStar(target, 40, y + (tight ? 56 : 86), 22, RED);
+            drawStar(target, 40, y + 56, 22, RED);
         }
-        const Color main = active ? DARK_RED : INK, small = active ? INK : DARK_RED;
-        drawLabel(target, font, "МИССИЯ " + to_string(i + 1), 22, 76, y + (tight ? -8 : 22), small);
-        drawLabel(target, font, mission.place, width > 700 ? 46 : 30, 74, y + (tight ? 20 : 50) + (width > 700 ? 0 : 8), main);
-        drawLabel(target, font, mission.englishPlace, 18, 77, y + (tight ? 82 : 112), small);
+        const Color faded(150, 135, 115);
+        const Color main = locked ? faded : active ? DARK_RED : INK, small = locked ? faded : active ? INK : DARK_RED;
+        drawLabel(target, font, "МИССИЯ " + to_string(i + 1), 22, 76, y - 8, small);
+        drawLabel(target, font, mission.place, width > 700 ? 46 : 30, 74, y + (width > 700 ? 20 : 28), main);
+        drawLabel(target, font, locked ? "Finish mission " + to_string(i) + " first" : mission.englishPlace, locked ? 15 : 18, 77, y + 82, small);
         drawMissionPicture(target, art, mission.where, x, y, w, h, t);
+        if (locked)
+            drawLock(target, font, x, y, w, h);
     }
 }

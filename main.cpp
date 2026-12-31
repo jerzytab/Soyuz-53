@@ -95,16 +95,13 @@ void showSettings(RenderWindow &window, Settings &settings, Sounds &sounds)
     settings.save();
 }
 
-// Numer misji albo -1, gdy gracz wrocil do menu. Z jedna misja nie ma o co pytac
+// Numer misji albo -1, gdy gracz wrocil do menu. Na poczatku wskazana jest najdalsza odblokowana
 int chooseMission(RenderWindow &window, Sounds &sounds)
 {
     const int unlocked = loadUnlocked(MISSION_COUNT);
-    if (unlocked == 1)
-        return 0;
-
     const MissionArt art;
     Clock clock;
-    int selected = 0;
+    int selected = unlocked - 1;
     auto pressKey = [&](Keyboard::Key key)
     {
         int row = selected + (key == Keyboard::Down) - (key == Keyboard::Up);

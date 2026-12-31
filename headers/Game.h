@@ -341,7 +341,6 @@ class Game
      mission = number;
      startScore = score;
      startCharge = charge;
-     unlockMission(mission + 1, MISSION_COUNT);
      const Place where = stage().where;
      GROUND = where == MOON ? 690 : where == SHIP ? 722 : 0;
      CEILING = where == SHIP ? 64 : 0;
@@ -878,6 +877,8 @@ class Game
    {
      score += BOSS_BONUS;
      won = lastMission();
+     if (!won)
+       unlockMission(mission + 2, MISSION_COUNT); // numery w pliku licza sie od 1
      stopTime(0.35f); // ostatni strzal: stop-klatka, potem zwolnione tempo
      slow = 1.6f;
      shake.hit(ScreenShake::MAX_SHAKE);
