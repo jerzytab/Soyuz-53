@@ -50,6 +50,8 @@ const int SMALL_RADIUS = 15;
 const int BEAM_DAMAGE = 15;
 const int BOLT_DAMAGE = 10;
 const int MINION_DAMAGE = 15;
+const int BUMP_DAMAGE = 5;       // uderzenie w grunt albo w sufit, na kazdym poziomie tyle samo
+const float BUMP_DELAY = 0.5f;  // tyle sekund do nastepnego
 const float DASH_SHIELD = 0.3f; // nietykalnosc w trakcie uniku
 const int FULL_CHARGE = 100;    // superatak laduje sie celnymi strzalami
 const int HIT_CHARGE = 4;
@@ -146,7 +148,7 @@ class Game
    Game(RenderWindow &window, Sounds &sounds, const Settings &settings, int commander = 0)
        : window(window), sounds(sounds), settings(settings), commander(commander), who(COMMANDERS[commander]), board(fitView(window.getSize(), W, H)),
          density(W / MIN_W * settings.challenge().asteroids), dispatch(sounds, now),
-         sinceShot(now), sinceHit(now), sinceWave(now), sinceMinion(now), sinceEnd(now), sinceDash(now), sinceSputnik(now)
+         sinceShot(now), sinceHit(now), sinceWave(now), sinceMinion(now), sinceEnd(now), sinceDash(now), sinceSputnik(now), sinceBump(now)
    {
      window.setView(board);
      font.loadFromFile(SOVIET_FONT);
@@ -499,6 +501,7 @@ class Game
      ship->ghosts = active(AFTERBURN);
      steer();
      collide();
+     bump();
      updateRockets();
      if (active(SHIELD))
        reflectBolts();
@@ -887,12 +890,35 @@ class Game
    void damage(int percent)
    {
      bangLarge.play();
-     hull = max(0, hull - int(round((percent + settings.challenge().damage) * who.harm)));
-     hits++;
      shake.hit(percent > SMALL_DAMAGE ? 12 : 6);
-     stopTime(lost() ? 0.3f : percent > SMALL_DAMAGE ? 0.12f : 0.07f);
+     stopTime(percent > SMALL_DAMAGE ? 0.12f : 0.07f);
+     loseHull(round((percent + settings.challenge().damage) * who.harm), "КОРПУС ПОВРЕЖДЁН!", "Hull damaged!");
+     sinceHit.restart();
+   }
+
+   // Ksiezyc i sciany statku obcych tez rania, ale nie daja potem nietykalnosci
+   void bump()
+   {
+     const bool sky = ship->bumped < 0 && CEILING == 0; // nad Ksiezycem nie ma w co uderzyc
+     if (!ship->bumped || sky || !vulnerable() || sinceBump.seconds() < BUMP_DELAY)
+       return;
+     sinceBump.restart();
+     bangSmall.play();
+     shake.hit(5);
+     explosions.add(ship->x, ship->y + ship->bumped * ship->R, 0.3f, stage().where == MOON ? STONE : METAL);
+     if (stage().where == MOON)
+       loseHull(BUMP_DAMAGE, "ОСТОРОЖНО, ГРУНТ!", "Watch out for the ground!");
+     else
+       loseHull(BUMP_DAMAGE, "ОСТОРОЖНО, СТЕНЫ!", "Watch out for the walls!");
+   }
+
+   void loseHull(int percent, const char *russian, const char *english)
+   {
+     hull = max(0, hull - percent);
+     hits++;
      if (lost())
      {
+       stopTime(0.3f);
        explosions.add(ship->x, ship->y, 3, METAL);
        shake.hit(ScreenShake::MAX_SHAKE);
        dispatch.send("СВЯЗЬ ПОТЕРЯНА...", "Contact lost...", true);
@@ -905,8 +931,7 @@ class Game
        sounds.alarm.play();
      }
      else
-       dispatch.send("КОРПУС ПОВРЕЖДЁН!", "Hull damaged!", true);
-     sinceHit.restart();
+       dispatch.send(russian, english, true);
    }
 
    void updateWave()
@@ -1266,7 +1291,7 @@ class Game
 
    float now = 0; // sekundy gry bez pauz
    Dispatch dispatch;
-   Stopwatch sinceShot, sinceHit, sinceWave, sinceMinion, sinceEnd, sinceDash, sinceSputnik;
+   Stopwatch sinceShot, sinceHit, sinceWave, sinceMinion, sinceEnd, sinceDash, sinceSputnik, sinceBump;
 
    list<Entity *> entities;
    player *ship = nullptr;

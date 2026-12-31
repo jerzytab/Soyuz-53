@@ -17,6 +17,7 @@ class player: public Entity
    public:
    bool thrust = false;
    float power = 0.2f, maxSpeed = 15; // ciag silnika i najwieksza predkosc
+   int bumped = 0;         // w tej klatce uderzyl w grunt (1) albo w sufit (-1)
    bool ghosts = false;    // smuga zostaje tez bez uniku
    vector<Vector3f> trail; // x, y i kat z ostatnich klatek uniku
 
@@ -60,11 +61,15 @@ class player: public Entity
     y+=dy;
 
     dy+=GRAVITY;
+    bumped = GROUND==0 ? 0 : y>GROUND-R ? 1 : y<CEILING+R ? -1 : 0;
     wrap(0.4f);
+    if (bumped) // odskakuje tak, zeby nie szorowac po scianie
+       dy = -bumped*max(BOUNCE, (float)fabs(dy));
    }
 
    private:
    static const int DASH_FRAMES = 11;
+   static constexpr float BOUNCE = 2.2f;
    static constexpr float DASH_SPEED = 20;
    int dashFrames = 0;
    float dashX = 0, dashY = 0;

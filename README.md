@@ -15,12 +15,12 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 ![Gameplay: the ship shoots asteroids above the Earth](docs/game.gif)
 
 - Three missions: the Moon, the orbit of the Earth, and the inside of the alien ship. Each has three waves, bigger and faster every time, and a boss at the end.
-- On the Moon the ground is solid and gravity pulls the ship down gently. Knights jump at you, the tsar's head drops bullets from above, and bunkers fire from the ground.
+- On the Moon the ground is solid and gravity pulls the ship down gently. Every bump into it costs 5% of the hull. Knights jump at you, the tsar's head drops bullets from above, and bunkers fire from the ground.
 - The Moon belongs to the Lunar Tsar on a three-headed camel. It spits and jumps, then catches fire and gallops across the whole board, and at last turns into a night ghost: the Star of Bethlehem lifts it up and fights for it.
 - Every asteroid is worth 10 points, and large ones break into two small ones.
 - In orbit alien helpers join the waves: scouts shoot at you, masks hunt you, and mines burst into shards when you come close. Shoot a mine from afar.
 - Then the alien ship from 1953 arrives. The fight has three acts with different attacks: aimed beams, volleys, ramming, called helpers, rings of bullets and a beam that sweeps the whole board. Red areas and glowing lights warn you before each blow. For the ramming it turns red and grows wedges, and in the last act its dome falls off and the ship shows its face.
-- Shot down is not beaten: you fly inside the saucer. Walls close the board from above and below, engines ram you, propellers bounce off the floor and the ceiling, and eyes on the ceiling fire at you.
+- Shot down is not beaten: you fly inside the saucer. Walls close the board from above and below and also take 5% per bump, engines ram you, propellers bounce off the floor and the ceiling, and eyes on the ceiling fire at you.
 - The last boss is the heart of the ship, a star of five engines. It spins them like a windmill, sends them flying across the board and sweeps it with two beams. Its fight has four acts: the engines glow red-hot, the shield cracks and the burning Star of Bethlehem comes out, and at last the star shows its own face, turns three beams and flies across the board like a comet.
 - Beat it and you see how humanity won the war: an animated ending in four scenes made of wartime posters, with a waving banner of victory.
 - Each boss is worth 500 extra points.
@@ -29,7 +29,7 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 - Every mission has its own animated story before it. Each one plays once per launch, Enter jumps to the next scene and Esc skips the rest.
 - Play opens the mission list, and then the choice of a commander. At first only the Moon is open. Beating a boss unlocks the next mission for good.
 - Normal is meant to be hard: bosses hardly rest, and they fire at you in the middle of their other attacks. Green light shows where the next shot comes from. Easy is calmer, and hard is for those who beat normal.
-- On normal the crew repairs 15% after each wave and 10% after each act of a boss. On easy it is 25% each time, and on hard nothing. The whole hull is repaired before each boss and each mission.
+- On normal the crew repairs 15% after each wave and after each act of a boss. On easy it is 25% each time, and on hard nothing. The whole hull is repaired before each boss and each mission.
 - Dodge with a short dash. Nothing can hurt the ship during it, and the ring around the ship shows when the next one is ready.
 - After the mission you choose a commander. Each one has a different shot, ship and super attack, which accurate shots charge. The stronger the shot, the shorter its range:
 
