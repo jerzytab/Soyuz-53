@@ -22,16 +22,19 @@ struct Shot
     float power;  // 1 to jedno zwykle trafienie
     int count;    // pociski w wachlarzu
     float spread; // stopnie miedzy nimi
-    int range;    // klatki lotu; 0 - az do brzegu planszy
+    float speed;  // piksele na klatke
+    float range;  // piksele; 0 - az do brzegu planszy
     int pierces;  // ile wrogow pocisk przebija, zanim zniknie
     float size, radius;
+    float barrels; // o tyle od osi statku strzelaja na zmiane dwie lufy; 0 - jedna lufa
+    float pitch;   // wysokosc dzwieku strzalu
 };
 
 struct Commander
 {
     const char *name, *english;
     const char *shot[2], *trait[2], *superText[2]; // opis po rosyjsku i angielsku
-    int stars[3];                                  // sila, szybkosc, pancerz: 1-5
+    int stars[4];                                  // sila, zasieg, szybkosc, pancerz: 1-5
     Color color;
     int edge;     // brzeg plakatu, zza ktorego wyglada: -1 lewy, 1 prawy, 0 stoi na srodku
     IntRect face; // cala glowa na portrecie, do malych zdjec
@@ -51,32 +54,32 @@ struct Commander
 const int COMMANDER_COUNT = 4;
 const Commander COMMANDERS[COMMANDER_COUNT] = {
     {"СОКОЛ", "Falcon",
-     {"Меткий одиночный выстрел", "A single accurate shot"},
+     {"Красный клин: средняя сила, средняя дальность", "Red wedge: medium power, medium range"},
      {"Надёжный корабль без слабых мест", "A reliable ship with no weak spots"},
      {"12 ракет сами находят цель", "12 homing rockets"},
-     {3, 3, 3}, Color(196, 30, 24), 1, IntRect(75, -8, 252, 252),
-     {0.15f, 1, 1, 0, 0, 0, 24, 1}, 1.2f, false, 1, 0.2f, 15,
+     {3, 3, 3, 3}, Color(196, 30, 24), 1, IntRect(75, -8, 252, 252),
+     {0.15f, 1, 1, 0, 11, 720, 0, 0.4f, 5, 0, 1}, 1.2f, false, 1, 0.2f, 15,
      KATYUSHA, "КАТЮША", {"«КАТЮША» ГОТОВА!", "Katyusha is ready! Press E"}, 0},
     {"МОЛНИЯ", "Lightning",
-     {"Быстрая очередь слабых пуль", "Rapid fire, weak bullets"},
+     {"Рой самолётов: слабый, но летит через весь экран", "Swarm of planes: weak, but crosses the whole board"},
      {"Таранит врагов уклонением, но корпус тонкий", "Dodges often and rams enemies, but the hull is thin"},
      {"Всё вокруг замедляется на 4 секунды", "Everything else slows down for 4 seconds"},
-     {2, 5, 1}, Color(232, 160, 36), 1, IntRect(104, -4, 274, 274),
-     {0.09f, 0.55f, 1, 0, 0, 0, 17, 1}, 0.6f, true, 1.25f, 0.24f, 17,
+     {1, 5, 5, 1}, Color(232, 160, 36), 1, IntRect(104, -4, 274, 274),
+     {0.09f, 0.5f, 1, 0, 16, 0, 0, 0.4f, 4, 9, 1.35f}, 0.6f, true, 1.25f, 0.24f, 17,
      AFTERBURN, "ФОРСАЖ", {"«ФОРСАЖ» ГОТОВ!", "Afterburner is ready! Press E"}, 4},
     {"БРОНЯ", "Armour",
-     {"Тяжёлый снаряд пробивает врагов насквозь", "A slow heavy shell that goes through enemies"},
+     {"Снаряд: самый сильный, но летит недалеко", "Heavy shell: the strongest, but the shortest range"},
      {"Толстая броня, но корабль медленный", "Takes less damage, but the ship is slow"},
      {"Щит возвращает пули врагу 5 секунд", "A shield sends bullets back for 5 seconds"},
-     {4, 1, 5}, Color(58, 78, 92), 0, IntRect(22, -8, 298, 298),
-     {0.42f, 3, 1, 0, 0, 2, 44, 8}, 1.2f, false, 2 / 3.f, 0.13f, 10,
+     {5, 1, 1, 5}, Color(58, 78, 92), 0, IntRect(22, -8, 298, 298),
+     {0.42f, 4, 1, 0, 10, 390, 2, 0.42f, 12, 0, 0.62f}, 1.2f, false, 2 / 3.f, 0.13f, 10,
      SHIELD, "ЩИТ", {"«ЩИТ» ГОТОВ!", "The shield is ready! Press E"}, 5},
     {"ИСКРА", "Spark",
-     {"Три пули веером, но только вблизи", "Three bullets in a fan, short range"},
+     {"Огненный веер: сильный, но только вблизи", "Fan of flames: strong, but only up close"},
      {"Разгоняет толпу, но к боссу надо подлететь", "Clears crowds, but must get close to a boss"},
      {"Два спутника стреляют 8 секунд", "Two satellites fire for 8 seconds"},
-     {5, 3, 4}, Color(38, 104, 108), -1, IntRect(0, -4, 420, 420),
-     {0.22f, 0.7f, 3, 8, 90, 0, 20, 1}, 1.f, false, 0.8f, 0.2f, 15,
+     {4, 2, 3, 4}, Color(38, 104, 108), -1, IntRect(0, -4, 420, 420),
+     {0.22f, 0.8f, 3, 9, 12, 440, 0, 0.42f, 5, 0, 0.85f}, 1.f, false, 0.8f, 0.2f, 15,
      SPUTNIKS, "СПУТНИК", {"«СПУТНИК» ГОТОВ!", "The satellites are ready! Press E"}, 8},
 };
 

@@ -17,7 +17,12 @@ class bullet: public Entity
 {
    public:
    float power = 1;          // 1 to jedno zwykle trafienie
-   int range = 0;            // klatki lotu; 0 - az do brzegu planszy
+   float speed = 9;          // piksele na klatke
+   int left = 0;             // klatki do konca zasiegu; 0 - az do brzegu planszy
+   int look = 0;             // wyglad: numer dowodcy
+   float size = 1;
+   int age = 0;
+   bool faded = false;       // doleciala do konca zasiegu
    int pierces = 0;          // ilu wrogow jeszcze przebije
    vector<Entity *> struck;  // juz trafieni, zeby nie ranic ich co klatke
 
@@ -38,10 +43,10 @@ class bullet: public Entity
 
    void  update()
    {
-     dx=cos(angle*DEGTORAD)*6;
-     dy=sin(angle*DEGTORAD)*6;
-     // angle+=rand()%7-3;
-     if (range>0 && --range==0) life=0;
+     dx=cos(angle*DEGTORAD)*speed;
+     dy=sin(angle*DEGTORAD)*speed;
+     age++;
+     if (left>0 && --left==0) { life=0; faded=true; }
      x+=dx;
      y+=dy;
 

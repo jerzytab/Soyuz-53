@@ -30,14 +30,14 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 - Play opens the mission list, and then the choice of a commander. At first only the Moon is open. Beating a boss unlocks the next mission for good.
 - The crew repairs 25% after each wave, and the whole hull before each boss and each mission.
 - Dodge with a short dash. Nothing can hurt the ship during it, and the ring around the ship shows when the next one is ready.
-- After the mission you choose a commander. Each one has a different shot, ship and super attack, which accurate shots charge:
+- After the mission you choose a commander. Each one has a different shot, ship and super attack, which accurate shots charge. The stronger the shot, the shorter its range:
 
 | Commander | Shot | Ship | Super attack |
 | --- | --- | --- | --- |
-| **СОКОЛ** (Falcon) | Single and accurate | No weak spots | *Katyusha*: 12 homing rockets |
-| **МОЛНИЯ** (Lightning) | Rapid, but weak | Dodges twice as often and rams enemies with the dodge, takes 25% more damage | *Afterburner*: everything else slows down for 4 seconds |
-| **БРОНЯ** (Armour) | Slow and heavy, goes through enemies | Takes a third less damage, but is slow | *Shield*: sends bullets back at the enemy for 5 seconds |
-| **ИСКРА** (Spark) | Three bullets in a fan, short range | Takes 20% less damage, because it has to get close | *Sputnik*: two satellites fire for 8 seconds |
+| **СОКОЛ** (Falcon) | Red wedge: medium power, medium range | No weak spots | *Katyusha*: 12 homing rockets |
+| **МОЛНИЯ** (Lightning) | Swarm of planes: rapid and weak, crosses the whole board | Dodges twice as often and rams enemies with the dodge, takes 25% more damage | *Afterburner*: everything else slows down for 4 seconds |
+| **БРОНЯ** (Armour) | Heavy shell: the strongest, goes through enemies, shortest range | Takes a third less damage, but is slow | *Shield*: sends bullets back at the enemy for 5 seconds |
+| **ИСКРА** (Spark) | Fan of three flames: strong, short range | Takes 20% less damage, because it has to get close | *Sputnik*: two satellites fire for 8 seconds |
 
 - Mission control (ЦУП) reports on the radio when you do well, and when you do not.
 - Songs from the era play one after another in random order. Each boss has its own: *Whirlwinds of Danger* on the Moon, *March of the Enthusiasts* in orbit and *The Sacred War* in the last fight.
@@ -48,6 +48,14 @@ Captions are in Russian with English subtitles.
 | Choosing a commander |
 | --- |
 | ![Posters of the four commanders](docs/commanders.jpg) |
+
+| СОКОЛ | МОЛНИЯ |
+| --- | --- |
+| ![Red wedges](docs/shot-sokol.jpg) | ![Red planes](docs/shot-molniya.jpg) |
+
+| БРОНЯ | ИСКРА |
+| --- | --- |
+| ![A black shell with a red star](docs/shot-bronya.jpg) | ![A fan of flames](docs/shot-iskra.jpg) |
 
 | The Moon | Lunar Tsar |
 | --- | --- |
@@ -134,12 +142,16 @@ Recordings from Wikimedia Commons, which marks them as public domain:
 
 ## Posters
 
-The stories, the ending and the gameplay graphics are collages cut from scans of real posters. Wikimedia Commons marks all five as public domain:
+The stories, the ending and the gameplay graphics are collages cut from scans of real posters. Wikimedia Commons marks all nine as public domain:
 
 - D. Moor, [*Рождество*](https://commons.wikimedia.org/wiki/File:1921._Рождество.jpg) (Christmas), 1921
 - [*Добролёт*](https://commons.wikimedia.org/wiki/File:Добролёт._Аэрофотосъёмка._Съёмка_с_самолёта_ускоряет_землеустройство.jpg), aerial photography poster, 1925
 - G. Klucis, [*Молодёжь, на самолёты*](https://commons.wikimedia.org/wiki/File:Klucis,_Молодёж,_-_на_самолеты.jpg) (Youth, to the planes), 1934
 - El Lissitzky, [*Всё для фронта! Всё для победы!*](https://commons.wikimedia.org/wiki/File:Everything_for_the_Front,_USSR_WWII_propaganda_poster.jpg) (Everything for the front! Everything for victory!), 1941
 - N. Avvakumov, [*Смерть немецко-фашистским захватчикам!*](https://commons.wikimedia.org/wiki/File:1945._Смерть_немецко-фашистским_захватчикам!.jpg) (Death to the German fascist invaders!), 1945
+- El Lissitzky, [*Клином красным бей белых*](https://commons.wikimedia.org/wiki/File:Klinom_Krasnym_Bej_Belych.JPG) (Beat the Whites with the Red Wedge), 1920
+- N. Avvakumov, [*Больше металла – больше оружия!*](https://commons.wikimedia.org/wiki/File:1941._Больше_металла_-_больше_оружия!.jpg) (More metal, more weapons!), 1941
+- Unknown artist, [*Зажигательную бомбу опускай в бочку с водой*](https://commons.wikimedia.org/wiki/File:Зажигательную_бомбу_опускай_в_бочку_с_водой.jpg) (Put the incendiary bomb into a barrel of water)
+- D. Moor, [*Врангель ещё жив, добей его без пощады!*](https://commons.wikimedia.org/wiki/File:1920._Врангель_еще_жив,_добей_его_без_пощады!.jpg) (Wrangel is still alive, finish him without mercy!), 1920
 
 The countdown, the ship, the Earth and the satellite in the game and the menu come from the rocket poster (`images/backgroundMainMenu.jpg`).

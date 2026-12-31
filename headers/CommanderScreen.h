@@ -100,11 +100,11 @@ inline void drawCommanders(RenderTarget &target, const Font &font, const Command
         drawFitted(target, font, rows[i].second[0], 22, words, y, stats - words - 24, INK);
         drawFitted(target, font, rows[i].second[1], 15, words, y + 28, stats - words - 24, DARK_RED);
     }
-    const char *names[] = {"СИЛА", "СКОРОСТЬ", "ЗАЩИТА"};
-    for (int i = 0; i < 3; i++)
+    const char *names[] = {"СИЛА", "ДАЛЬНОСТЬ", "СКОРОСТЬ", "ЗАЩИТА"};
+    for (int i = 0; i < 4; i++)
     {
-        const float y = 516 + i * 55;
-        drawLabel(target, font, names[i], 18, stats, y, INK);
+        const float y = 514 + i * 40;
+        drawFitted(target, font, names[i], 18, stats, y, 112, INK);
         for (int star = 0; star < 5; star++)
             drawStar(target, stats + 132 + star * 30, y + 12, 14, star < who.stars[i] ? RED : SAND);
     }

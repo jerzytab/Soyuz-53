@@ -4,6 +4,7 @@
 
 #include "Commander.h"
 #include "Poster.h"
+#include "Shots.h"
 #include <string>
 #include <vector>
 
@@ -16,7 +17,8 @@ struct BoardArt
 {
     Poster cosmos{"game/cosmos.jpg"}, earth{"game/earth.png"}, sputnik{"game/sputnik.png"};
     CommanderArt commanders;
-    Poster ship{"game/ship.png"}, bullet{"game/bullet.png"};
+    ShotArt shots;
+    Poster ship{"game/ship.png"};
     Poster rocks[3] = {{"game/rock1.png"}, {"game/rock2.png"}, {"game/rock3.png"}};
     Poster crew{"intro/crew.png"}, pilots{"intro/pilots.png"};
     Poster mask{"game/mask.png"}, bones{"game/bones.png"}, smoke{"game/smoke.png"}; // koniec gry

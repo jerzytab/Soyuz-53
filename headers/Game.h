@@ -57,6 +57,9 @@ const int HIT_CHARGE = 4;
 const int BOSS_CHARGE = 2;      // w bossa trudno nie trafic
 const float ROCK_TOUGHNESS = 0.6f; // slabszy pocisk musi trafic duza asteroide dwa razy
 const int RAM_POWER = 4;        // taran w bossa
+const float NOSE = 40;           // od srodka statku do lufy
+const float POP = 1.4f;          // o tyle dym trafienia jest wiekszy od pocisku
+const float FLASH_TIME = 0.08f;  // blysk przy lufie
 const float SHIELD_RADIUS = 72, REFLECTED_POWER = 2;
 const float SPUTNIK_DISTANCE = 82, SPUTNIK_DELAY = 0.24f;
 const int SALVO_ROCKETS = 12;
@@ -508,6 +511,8 @@ class Game
          e->update();
        if (!e->life)
        {
+         if (e->name == "bullet" && static_cast<bullet *>(e)->faded)
+           pops.add(e->x, e->y, static_cast<bullet *>(e)->size);
          i = entities.erase(i);
          delete e;
        }
@@ -515,6 +520,7 @@ class Game
          i++;
      }
      explosions.update();
+     pops.update();
      shake.update();
    }
 
@@ -525,12 +531,16 @@ class Game
      {
        for (int i = 0; i < who.weapon.count; i++)
        {
-         bullet *b = addBullet(ship->x, ship->y, ship->angle + (i - (who.weapon.count - 1) / 2.f) * who.weapon.spread,
-                               who.weapon.power, who.weapon.size);
+         const Vector2f from = muzzle();
+         bullet *b = addBullet(from.x, from.y, ship->angle + (i - (who.weapon.count - 1) / 2.f) * who.weapon.spread,
+                               who.weapon.power, commander, who.weapon.size);
          b->R = who.weapon.radius;
-         b->range = who.weapon.range;
+         b->speed = who.weapon.speed;
+         b->left = who.weapon.range / who.weapon.speed;
          b->pierces = who.weapon.pierces;
        }
+       otherBarrel = !otherBarrel;
+       fire.setPitch(who.weapon.pitch * randomBetween(0.94f, 1.06f));
        fire.play();
        sinceShot.restart();
      }
@@ -539,12 +549,22 @@ class Game
      ship->thrust = active && Keyboard::isKeyPressed(Keyboard::W);
    }
 
-   bullet *addBullet(float x, float y, float direction, float power, float size) // direction w stopniach
+   // Miejsce, z ktorego wyleci nastepny pocisk
+   Vector2f muzzle() const
    {
-     Animation picture(art.bullet.texture, size);
+     Transform place;
+     place.translate(ship->x, ship->y).rotate(ship->angle);
+     return place.transformPoint(NOSE, who.weapon.barrels * (otherBarrel ? 1 : -1));
+   }
+
+   bullet *addBullet(float x, float y, float direction, float power, int look, float size) // direction w stopniach
+   {
+     Animation none;
      bullet *b = new bullet();
-     b->settings(picture, x, y, direction, 1);
+     b->settings(none, x, y, direction, 4);
      b->power = power;
+     b->look = look;
+     b->size = size;
      entities.push_back(b);
      return b;
    }
@@ -586,7 +606,7 @@ class Game
        if (!aimFrom(e->x, e->y, direction))
          direction = atan2(-e->dy, -e->dx) / DEGTORAD;
        e->life = false;
-       addBullet(e->x, e->y, direction, REFLECTED_POWER, 34);
+       addBullet(e->x, e->y, direction, REFLECTED_POWER, commander, 0.35f);
        explosions.add(e->x, e->y, 0.3f, CREAM, GOLD);
        bangSmall.play();
      }
@@ -619,7 +639,7 @@ class Game
      float direction;
      if (!aimFrom(spot.x, spot.y, direction))
        return;
-     addBullet(spot.x, spot.y, direction, 1, 20);
+     addBullet(spot.x, spot.y, direction, 1, commander, 0.3f);
      fire.play();
    }
 
@@ -635,18 +655,18 @@ class Game
            bullet *shot = static_cast<bullet *>(b);
            if (!shot->strike(a))
              continue;
+           pops.add(shot->x, shot->y, shot->size * POP);
            addCharge(HIT_CHARGE * min(1.f, shot->power));
            a->wounds += shot->power;
            if (a->R < LARGE_RADIUS || a->wounds >= ROCK_TOUGHNESS)
              breakAsteroid(a);
-           else
-             explosions.add(b->x, b->y, 0.2f, ROCK_LIGHT, ROCK_DARK);
          }
          if (a->name == "minion" && b->name == "bullet")
          {
            bullet *shot = static_cast<bullet *>(b);
            if (!shot->strike(a))
              continue;
+           pops.add(shot->x, shot->y, shot->size * POP);
            addCharge(HIT_CHARGE * min(1.f, shot->power));
            hurtMinion(static_cast<minion *>(a), shot->power);
          }
@@ -680,10 +700,7 @@ class Game
      m->hurt(power);
      bangSmall.play();
      if (m->health > 0)
-     {
-       explosions.add(m->x, m->y, 0.2f, CREAM, GOLD);
        return;
-     }
      m->life = false;
      stopTime(0.05f);
      explosions.add(m->x, m->y, 0.9f, CREAM, RED);
@@ -953,7 +970,7 @@ class Game
        if (e->name != "bullet" || !e->life || !boss->touches(e->x, e->y, 0))
          continue;
        e->life = false;
-       explosions.add(e->x, e->y, 0.2f, CREAM, GOLD);
+       pops.add(e->x, e->y, static_cast<bullet *>(e)->size * POP);
        bangSmall.play();
        if (fighting() && boss->vulnerable())
          addCharge(BOSS_CHARGE * static_cast<bullet *>(e)->power);
@@ -1172,15 +1189,33 @@ class Game
      {
        if (e->name == "rocket")
          drawFlame(window, e->x, e->y, e->angle, 0.5f);
-       if (e != ship || shipVisible)
+       if (e->name == "bullet")
+       {
+         const bullet *b = static_cast<bullet *>(e);
+         drawShot(window, art.shots, b->look, b->x, b->y, b->angle, b->size, b->age, b->left);
+       }
+       else if (e != ship || shipVisible)
          e->draw(window);
      }
+     drawMuzzleFlash();
+     pops.draw(window, art.shots);
      explosions.draw(window);
      window.setView(board);
      if (titleShown)
        drawSuperTitle(window, font, who.attackName, 1 - max(0.f, freeze) / SUPER_TITLE);
      if (lost())
        drawGameOver(window, font, art, score, place, overItem, sinceEnd.seconds());
+   }
+
+   void drawMuzzleFlash()
+   {
+     const float t = sinceShot.seconds() / FLASH_TIME;
+     if (t >= 1 || !fighting() || now < FLASH_TIME)
+       return;
+     Transform place;
+     place.translate(ship->x, ship->y).rotate(ship->angle);
+     const Vector2f spot = place.transformPoint(NOSE, who.weapon.barrels * (otherBarrel ? -1 : 1));
+     drawFrame(window, art.shots.flash, t * 4, spot.x, spot.y, ship->angle, who.weapon.size, who.weapon.size);
    }
 
    // Smuga po uniku i luk, ktory zapelnia sie przed nastepnym
@@ -1220,6 +1255,8 @@ class Game
    player *ship = nullptr;
    unique_ptr<Boss> boss;
    Explosions explosions;
+   Pops pops;
+   bool otherBarrel = false;
    ScreenShake shake;
 
    int score = 0, hull = FULL_HULL, place = 0;

@@ -20,7 +20,7 @@ const char *const DIFFICULTY_NAMES[3][2] = {
 };
 const float DIFFICULTY_ASTEROIDS[3] = {0.6f, 1, 1.4f}; // mnoznik liczby asteroid
 const int BOSS_STRENGTH[3] = {70, 120, 165};              // tyle trafien wytrzymuje statek obcych
-const int MOON_BOSS_STRENGTH[3] = {55, 85, 100};          // a tyle boss Ksiezyca
+const int MOON_BOSS_STRENGTH[3] = {47, 72, 85};          // a tyle boss Ksiezyca
 const int HEART_BOSS_STRENGTH[3] = {90, 160, 220};        // i finalowy boss
 
 const char *const SETTING_NAMES[][2] = {
