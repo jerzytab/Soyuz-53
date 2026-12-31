@@ -27,7 +27,7 @@ const char *const SETTING_NAMES[][2] = {
     {"МУЗЫКА", "Music"},
     {"ЗВУКИ", "Sound effects"},
     {"СЛОЖНОСТЬ", "Difficulty"},
-    {"ИНТРО", "Story before the first game"},
+    {"ИНТРО", "Stories before the missions"},
     {"ТРЯСКА", "Screen shake"},
 };
 const int SETTINGS_COUNT = 5;

@@ -31,6 +31,7 @@
 #include "Settings.h"
 #include "Sounds.h"
 #include "StarBoss.h"
+#include "Stories.h"
 #include "Victory.h"
 
 using namespace std;
@@ -120,15 +121,16 @@ View fitView(Vector2u size, float viewWidth, float viewHeight)
     return view;
 }
 
-void playIntro(RenderWindow &window, const Font &font, Sounds &sounds, const Film &film, bool story)
+// Historia misji, raz na uruchomienie programu; przed pierwsza misja takze odliczanie
+void playIntro(RenderWindow &window, const Font &font, Sounds &sounds, const Film &film, const BoardArt &art, int mission, bool story)
 {
-    static bool storyShown = false; // historia raz na uruchomienie, odliczanie zawsze
+    static bool shown[MISSION_COUNT] = {};
 
     sounds.projector.play();
-    bool playNow = story && !storyShown;
-    bool skipped = playNow && !playStory(window, font, sounds, film);
-    storyShown = storyShown || playNow;
-    if (!skipped)
+    bool playNow = story && !shown[mission];
+    bool skipped = playNow && !playStory(window, font, sounds, film, art, STORIES[mission]);
+    shown[mission] = shown[mission] || playNow;
+    if (mission == 0 && !skipped)
         playCountdown(window, font, sounds, film);
     sounds.projector.stop();
 }
@@ -162,7 +164,7 @@ class Game
    // first: misja, od ktorej zaczyna sie gra
    void run(int first = 0)
    {
-     playIntro(window, font, sounds, film, settings.story());
+     playIntro(window, font, sounds, film, art, first, settings.story());
      sounds.sputnik.pause();
 
      Animation picture(art.ship.texture, 92);
@@ -231,7 +233,10 @@ class Game
              playing = false;
          }
          else if (!paused && card > 0)
-           card = 0;
+         {
+           if (card < CARD_LENGTH - 0.5f) // puszczenie Entera, ktorym gracz skonczyl historie, nie pomija planszy
+             card = 0;
+         }
          else if (paused && pauseItem == 0)
            setPause(false);
          else if (paused || (ended && won))
@@ -894,7 +899,10 @@ class Game
    void finish()
    {
      if (fighting() && boss->move == Boss::Gone)
+     {
+       playIntro(window, font, sounds, film, art, mission + 1, settings.story());
        startMission(mission + 1);
+     }
      if (!ended && (lost() || boss->move == Boss::Gone))
      {
        place = saveScore(score, savedScore);

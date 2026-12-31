@@ -1,12 +1,14 @@
 #pragma once
 
-// Historia z README zmontowana z plakatow z epoki, potem odliczanie i start.
+// Historia z README zmontowana z plakatow z epoki, potem odliczanie i start. Historie nastepnych misji sa w Stories.h.
 // Wycinki leza w images/intro, opis plakatow jest w README
 
+#include "Board.h"
 #include "Poster.h"
 #include "Saucer.h"
 #include "Sounds.h"
 #include <string>
+#include <vector>
 
 using namespace std;
 using namespace sf;
@@ -15,10 +17,12 @@ const float BAND = 610; // od tej wysokosci w dol jest pas z podpisem
 
 struct StoryArt
 {
+    const BoardArt &board; // wycinki z rozgrywki
     Poster procession{"intro/procession.jpg"}, march{"intro/march.jpg"}, star{"intro/star.png"};         // Moor
     Poster field{"intro/field.jpg"}, hand{"intro/hand.png"}, plane{"intro/plane.png"}, beam{"intro/beam.jpg", true}; // Dobrolot
     Poster saucer{"intro/saucer.png"};                                                       // smiglo i spadochron
     Poster sky{"intro/sky.jpg"}, bomber{"intro/bomber.png"}, pilots{"intro/pilots.png"}, crew{"intro/crew.png"}; // Klucis
+    Poster rocket{"menu/rocket.png"};
 };
 
 // Obracajace sie ostre promienie gwiazdy
@@ -168,7 +172,7 @@ struct Plate
     Sound Sounds::*reveal; // dzwiek drugiego ujecia
 };
 
-const Plate STORY[] = {
+const vector<Plate> STORY = {
     {"1953", "НАД МОСКВОЙ ПРОЛЕТЕЛА\nВИФЛЕЕМСКАЯ ЗВЕЗДА.", "The Star of Bethlehem flew over Moscow.", drawStarOverMoscow, {1.8f, 4.4f}, &Sounds::hit},
     {"2003", "УЧЁНЫЕ УСТАНОВИЛИ:\nЭТО БЫЛ КОРАБЛЬ ПРИШЕЛЬЦЕВ.", "Scientists found out: it was an alien ship.", drawAlienShip, {1.8f, 4.2f}, &Sounds::saucer},
     {"2053", "ПО РАСЧЁТАМ, ОН ВЕРНЁТСЯ\nВ 2053 ГОДУ.", "By their calculations it will return in 2053.", drawReturn, {2.4f, 4.4f}, &Sounds::hit},
@@ -282,10 +286,10 @@ inline IntroKey readIntroKey(RenderWindow &window)
 }
 
 // false: gracz pominal intro
-inline bool playStory(RenderWindow &window, const Font &font, Sounds &sounds, const Film &film)
+inline bool playStory(RenderWindow &window, const Font &font, Sounds &sounds, const Film &film, const BoardArt &board, const vector<Plate> &story)
 {
-    const StoryArt art;
-    for (const Plate &plate : STORY)
+    const StoryArt art{board};
+    for (const Plate &plate : story)
     {
         const String text = utf8(plate.russian);
         size_t typed = 0;

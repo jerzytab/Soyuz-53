@@ -45,7 +45,7 @@ inline void drawMoon(RenderTarget &target, const BoardArt &art, float margin, fl
 {
     float scale = max((W + 2 * margin) / art.cosmos.width(), (H + 2 * margin) / art.cosmos.height());
     art.cosmos.draw(target, -margin, -margin, scale, Color(150, 150, 175));
-    art.earth.draw(target, W * 0.6f, 420 - 40 * easeOut(t / 40), 0.42f, Color(215, 220, 230));
+    art.earth.draw(target, W * 0.6f, 455 - 40 * easeOut(t / 40), 0.42f, Color(215, 220, 230));
     float ground = max(1.f, (W + 2 * margin) / art.moon.width());
     art.moon.draw(target, -margin, 690 - 105 * ground, ground, Color(205, 205, 222));
 }
