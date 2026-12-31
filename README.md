@@ -25,11 +25,23 @@ Captions are in Russian with English subtitles.
 | --- | --- | --- |
 | ![Main menu](docs/menu.jpg) | ![Leaderboard](docs/leaderboard.jpg) | ![Game over screen](docs/game-over.jpg) |
 
+## Options
+
+| Option | Values |
+| --- | --- |
+| Music, sound effects | 0-100% |
+| Difficulty | Easy, normal or hard: fewer or more asteroids |
+| Intro | Show the story before the first game, or go straight to the countdown |
+| Screen shake | On or off |
+
+Options are saved in `settings.txt` next to the game.
+
 ## Controls
 
 | Key | In the menu | In the game |
 | --- | --- | --- |
 | ↑ / ↓ | Choose an option | |
+| ← / → | Change a value in the options | |
 | Enter | Select | Next intro scene, back to the menu after game over |
 | W | | Fly forward |
 | A / D | | Turn left / right |

@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string>
+#include <functional>
 
 #include "headers/MainMenu.h"
 #include "headers/Main.h"
@@ -20,6 +21,7 @@
 #include "headers/Bullet.h"
 #include "headers/Asteroid.h"
 #include "headers/Leaderboard.h"
+#include "headers/Settings.h"
 
 using namespace std;
 using namespace sf;
@@ -58,19 +60,20 @@ View menuView(Vector2u size)
     return fitView(size, max(960.f, 720.f * size.x / size.y), 720);
 }
 
-void playIntro(RenderWindow &window, const Font &font, Sounds &sounds, const Film &film)
+void playIntro(RenderWindow &window, const Font &font, Sounds &sounds, const Film &film, bool story)
 {
     static bool storyShown = false; // historia raz na uruchomienie, odliczanie zawsze
 
     sounds.projector.play();
-    bool skipped = !storyShown && !playStory(window, font, sounds, film);
-    storyShown = true;
+    bool playNow = story && !storyShown;
+    bool skipped = playNow && !playStory(window, font, sounds, film);
+    storyShown = storyShown || playNow;
     if (!skipped)
         playCountdown(window, font, sounds, film);
     sounds.projector.stop();
 }
 
-void playGame(RenderWindow &window, Sounds &sounds)
+void playGame(RenderWindow &window, Sounds &sounds, const Settings &settings)
 {
     const View board = fitView(window.getSize(), W, H);
     window.setView(board);
@@ -85,10 +88,12 @@ void playGame(RenderWindow &window, Sounds &sounds)
     bangLargeBuffer.loadFromFile("music/bangLarge.wav");
     bangSmallBuffer.loadFromFile("music/bangSmall.wav");
     Sound fire(fireBuffer), bangLarge(bangLargeBuffer), bangSmall(bangSmallBuffer);
+    for (Sound *sound : {&fire, &bangLarge, &bangSmall})
+        sound->setVolume(settings.sounds());
 
     Font font;
     font.loadFromFile(SOVIET_FONT);
-    playIntro(window, font, sounds, film);
+    playIntro(window, font, sounds, film, settings.story());
     sounds.sputnik.pause();
 
     Dispatch dispatch(sounds);
@@ -114,7 +119,7 @@ void playGame(RenderWindow &window, Sounds &sounds)
     };
 
     // Generowanie asteroid
-    const float density = W / MIN_W;
+    const float density = W / MIN_W * settings.asteroids();
     for (int i = 0; i < round(START_ASTEROIDS * density); i++)
         addAsteroid(true, rand() % int(W), rand() % H);
 
@@ -254,7 +259,7 @@ void playGame(RenderWindow &window, Sounds &sounds)
 
         explosions.update();
         shake.update();
-        const View shaken = shake.apply(board);
+        const View shaken = settings.shake() ? shake.apply(board) : board;
 
         window.clear(DARK_RED); // pasy po bokach planszy
         window.setView(shaken);
@@ -293,8 +298,10 @@ void playGame(RenderWindow &window, Sounds &sounds)
         delete e;
 }
 
-// Opcje sa na razie puste: scores == nullptr
-void showScreen(RenderWindow &window, const vector<ScoreEntry> *scores = nullptr)
+// Wspolna petla rekordow i opcji; drawContent dostaje szerokosc kartki
+void showScreen(RenderWindow &window, const string &title, const string &subtitle,
+                const function<void(const Font &, float)> &drawContent,
+                const function<void(Keyboard::Key)> &pressKey = nullptr)
 {
     Font font;
     font.loadFromFile(SOVIET_FONT);
@@ -310,23 +317,50 @@ void showScreen(RenderWindow &window, const vector<ScoreEntry> *scores = nullptr
         {
             if (event.type == Event::Closed)
                 window.close();
-            if (event.type == Event::KeyPressed && event.key.code == Keyboard::Escape)
+            if (event.type != Event::KeyPressed)
+                continue;
+            if (event.key.code == Keyboard::Escape)
                 showing = false;
+            else if (pressKey)
+                pressKey(event.key.code);
         }
-        const float t = clock.getElapsedTime().asSeconds(), width = sheetWidth(window);
-        if (scores)
-        {
-            drawScreen(window, font, art, "РЕКОРДЫ", "LEADERBOARD", t);
-            drawLeaderboard(window, font, *scores, width);
-        }
-        else
-        {
-            drawScreen(window, font, art, "НАСТРОЙКИ", "OPTIONS", t);
-            drawStamp(window, font, "СКОРО БУДЕТ", width / 2, 390, t);
-        }
+        drawScreen(window, font, art, title, subtitle, clock.getElapsedTime().asSeconds());
+        drawContent(font, sheetWidth(window));
         film.drawPrint(window);
         window.display();
     }
+}
+
+void showLeaderboard(RenderWindow &window)
+{
+    const vector<ScoreEntry> scores = loadScores();
+    showScreen(window, "РЕКОРДЫ", "LEADERBOARD",
+               [&](const Font &font, float width) { drawLeaderboard(window, font, scores, width); });
+}
+
+// Zmiany slychac od razu, zapis przy wyjsciu z ekranu
+void showSettings(RenderWindow &window, Settings &settings, Sounds &sounds, Music &music)
+{
+    int selected = 0;
+    auto pressKey = [&](Keyboard::Key key)
+    {
+        int row = selected + (key == Keyboard::Down) - (key == Keyboard::Up);
+        int direction = (key == Keyboard::Right) - (key == Keyboard::Left);
+        if (row != selected && row >= 0 && row < SETTINGS_COUNT)
+        {
+            selected = row;
+            sounds.key.play();
+        }
+        else if (direction != 0 && settings.change(selected, direction))
+        {
+            music.setVolume(settings.music());
+            sounds.setVolume(settings.sounds());
+            (Settings::isVolume(selected) ? sounds.count : sounds.key).play();
+        }
+    };
+    showScreen(window, "НАСТРОЙКИ", "OPTIONS",
+               [&](const Font &font, float width) { drawSettings(window, font, settings, selected, width); }, pressKey);
+    settings.save();
 }
 
 int main()
@@ -346,7 +380,11 @@ int main()
     if (icon.loadFromFile("images/logo.png"))
         window.setIcon(icon.getSize().x, icon.getSize().y, icon.getPixelsPtr());
 
+    Settings settings;
+    settings.load();
+
     Music music;
+    music.setVolume(settings.music());
     if (music.openFromFile("music/music0.ogg"))
     {
         music.setLoop(true);
@@ -354,6 +392,7 @@ int main()
     }
 
     Sounds sounds;
+    sounds.setVolume(settings.sounds());
     sounds.sputnik.play();
 
     while (window.isOpen())
@@ -374,16 +413,11 @@ int main()
                 switch (menu.GetPressedItem())
                 {
                 case 0:
-                    playGame(window, sounds);
+                    playGame(window, sounds, settings);
                     window.setView(screen);
                     break;
-                case 1:
-                {
-                    vector<ScoreEntry> scores = loadScores();
-                    showScreen(window, &scores);
-                    break;
-                }
-                case 2: showScreen(window); break;
+                case 1: showLeaderboard(window); break;
+                case 2: showSettings(window, settings, sounds, music); break;
                 case 3: window.close(); break;
                 }
             }

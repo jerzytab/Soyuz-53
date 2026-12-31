@@ -113,11 +113,21 @@ struct Sounds
         attach(projector, projectorBuffer, 9, true);
     }
 
+    // percent: 0-100, wspolna glosnosc wszystkich efektow
+    void setVolume(float percent)
+    {
+        for (auto &sound : loudness)
+            sound.first->setVolume(sound.second * percent / 100);
+    }
+
     private:
+    vector<pair<Sound *, float>> loudness; // glosnosc kazdego dzwieku przy 100%
+
     void attach(Sound &sound, SoundBuffer &buffer, float volume, bool loop = false)
     {
         sound.setBuffer(buffer);
         sound.setVolume(volume);
+        loudness.push_back({&sound, volume});
         sound.setLoop(loop);
     }
 };

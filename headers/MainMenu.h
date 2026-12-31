@@ -206,34 +206,3 @@ inline void drawScreen(RenderTarget &target, const Font &font, const MenuArt &ar
         drawLabel(target, font, subtitle, 18, sheet - 50, 682, DARK_RED, 1);
     drawLabel(target, font, "ESC - НАЗАД", 18, 50, 682, DARK_RED);
 }
-
-// Czerwona pieczatka, lekko przekrzywiona
-inline void drawStamp(RenderTarget &target, const Font &font, const string &text, float x, float y, float t)
-{
-    const View normal = target.getView();
-    View view = normal; // obrot i uderzenie pieczatki przez widok
-    float slam = 1 + 1.5f * (1 - easeOut((t - 0.25f) / 0.15f));
-    if (t < 0.25f)
-        return;
-    view.setCenter(x + (normal.getCenter().x - x) / slam, y + (normal.getCenter().y - y) / slam);
-    view.setSize(normal.getSize() / slam);
-    target.setView(view);
-
-    RectangleShape frame(Vector2f(430, 110));
-    frame.setOrigin(215, 55);
-    frame.setPosition(x, y);
-    frame.setRotation(-8);
-    frame.setFillColor(Color::Transparent);
-    frame.setOutlineColor(RED);
-    frame.setOutlineThickness(7);
-    target.draw(frame);
-    Text label(utf8(text), font, 46);
-    label.setStyle(Text::Bold);
-    label.setFillColor(RED);
-    FloatRect box = label.getLocalBounds();
-    label.setOrigin(box.left + box.width / 2, box.top + box.height / 2);
-    label.setPosition(x, y);
-    label.setRotation(-8);
-    target.draw(label);
-    target.setView(normal);
-}
