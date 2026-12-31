@@ -20,13 +20,14 @@ In the year of our Lord 1953 the Star of Bethlehem flew over Moscow! 50 years la
 - Every asteroid is worth 10 points, and large ones break into two small ones.
 - In orbit alien helpers join the waves: scouts shoot at you, masks hunt you, and mines burst into shards when you come close. Shoot a mine from afar.
 - Then the alien ship from 1953 arrives. The fight has three acts with different attacks: aimed beams, volleys, ramming, called helpers, rings of bullets and a beam that sweeps the whole board. Red areas and glowing lights warn you before each blow. In the last act the ship shows its face. Each boss is worth 500 extra points.
-- The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting a boss 35%. At 0% the game is over.
+- The ship starts with 100% hull. A large asteroid takes 35%, a small one, a helper or the beam 15%, a bullet 10%, and hitting a boss 35%. At 0% the game is over, but you can try the same mission again. You get back the score and the Katyusha charge you started it with.
+- Reaching a mission unlocks it for good. From then on Play lets you choose where to start.
 - The crew repairs 25% after each wave, and the whole hull before each boss and each mission.
 - Dodge with a short dash. Nothing can hurt the ship during it, and the ring around the ship shows when the next one is ready.
 - Accurate shots charge the Katyusha. A full charge launches 12 homing rockets and sweeps enemy bullets off the board.
 - Mission control (ЦУП) reports on the radio when you do well, and when you do not.
 - Songs from the era play one after another in random order. Each boss has its own: *Whirlwinds of Danger* on the Moon and *The Sacred War* in the last fight.
-- The 10 best scores are kept in `leaderboard_score.txt` next to the game.
+- The 10 best scores are kept in `leaderboard_score.txt` next to the game, and unlocked missions in `progress.txt`. One game takes one place on the list, however many times you try a mission again.
 
 Captions are in Russian with English subtitles.
 
@@ -38,9 +39,9 @@ Captions are in Russian with English subtitles.
 | --- | --- | --- |
 | ![Main menu](docs/menu.jpg) | ![The alien ship fires its beam](docs/boss.jpg) | ![Victory screen](docs/victory.jpg) |
 
-| Leaderboard | Options | Game over |
-| --- | --- | --- |
-| ![Leaderboard](docs/leaderboard.jpg) | ![Options screen](docs/options.jpg) | ![Game over screen](docs/game-over.jpg) |
+| Missions | Leaderboard | Options | Game over |
+| --- | --- | --- | --- |
+| ![Choosing a mission](docs/missions.jpg) | ![Leaderboard](docs/leaderboard.jpg) | ![Options screen](docs/options.jpg) | ![Game over screen](docs/game-over.jpg) |
 
 ## Options
 
@@ -57,9 +58,9 @@ Options are saved in `settings.txt` next to the game.
 
 | Key | In the menu | In the game |
 | --- | --- | --- |
-| ↑ / ↓ | Choose an option | Choose an option in the pause |
+| ↑ / ↓ | Choose an option or a mission | Choose an option in the pause and after losing |
 | ← / → | Change a value in the options | |
-| Enter | Select | Next intro scene, skip the mission title, select in the pause, back to the menu at the end |
+| Enter | Select | Next intro scene, skip the mission title, select in the pause and after losing, back to the menu after winning |
 | W | | Fly forward |
 | A / D | | Turn left / right |
 | Left mouse button | | Shoot |

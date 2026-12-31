@@ -180,6 +180,19 @@ inline void drawBossHealth(RenderTarget &target, const Font &font, const string 
         drawPolygon(target, {{W - 260 + 232 * i / 3.f, 16}, {W - 256 + 232 * i / 3.f, 16}, {W - 256 + 232 * i / 3.f, 36}, {W - 260 + 232 * i / 3.f, 36}}, CREAM);
 }
 
+// Pozycja do wyboru: pasek papieru ze srodkiem w x, wybrany jest zloty z gwiazda
+inline void drawChoice(RenderTarget &target, const Font &font, const string &russian, const string &english,
+                       float x, float y, float half, bool selected)
+{
+    const float left = x - half, right = x + half;
+    drawPolygon(target, {{left - 6, y - 6}, {right + 20, y - 12}, {right - 2, y + 86}, {left - 26, y + 92}}, INK);
+    drawPolygon(target, {{left, y}, {right + 12, y - 6}, {right - 7, y + 80}, {left - 18, y + 86}}, selected ? GOLD : CREAM);
+    if (selected)
+        drawStar(target, left + 28, y + 40, 20, RED);
+    drawLabel(target, font, russian, 34, x + 14, y + 6, selected ? DARK_RED : INK, 0.5);
+    drawLabel(target, font, english, 16, x + 14, y + 52, selected ? INK : DARK_RED, 0.5);
+}
+
 // Pauza: przyciemniona plansza i dwa paski papieru; selected: 0 - dalej, 1 - do menu
 inline void drawPause(RenderTarget &target, const Font &font, int selected)
 {
@@ -192,15 +205,7 @@ inline void drawPause(RenderTarget &target, const Font &font, int selected)
 
     const char *const items[2][2] = {{"ПРОДОЛЖИТЬ", "Continue"}, {"В МЕНЮ", "Quit to menu"}};
     for (int i = 0; i < 2; i++)
-    {
-        const float y = 430 + i * 112, left = W / 2 - 220, right = W / 2 + 220;
-        drawPolygon(target, {{left - 6, y - 6}, {right + 20, y - 12}, {right - 2, y + 86}, {left - 26, y + 92}}, INK);
-        drawPolygon(target, {{left, y}, {right + 12, y - 6}, {right - 7, y + 80}, {left - 18, y + 86}}, i == selected ? GOLD : CREAM);
-        if (i == selected)
-            drawStar(target, left + 28, y + 40, 20, RED);
-        drawLabel(target, font, items[i][0], 34, W / 2 + 14, y + 6, i == selected ? DARK_RED : INK, 0.5);
-        drawLabel(target, font, items[i][1], 16, W / 2 + 14, y + 52, i == selected ? INK : DARK_RED, 0.5);
-    }
+        drawChoice(target, font, items[i][0], items[i][1], W / 2, 430 + i * 112, 220, i == selected);
     drawLabel(target, font, "W A D - ПОЛЁТ     МЫШЬ - ОГОНЬ     ПРОБЕЛ - УКЛОНЕНИЕ     E - «КАТЮША»", 20, W / 2, 690, CREAM, 0.5);
     drawLabel(target, font, "Fly     Shoot     Space: dodge (with A / D: sideways)     E: Katyusha salvo", 15, W / 2, 724, SAND, 0.5);
 }
@@ -246,8 +251,9 @@ inline void drawFire(RenderTarget &target, float x, float y, float size, float t
 
 // time: sekundy od konca gry. Najpierw widac wybuch, potem ciecie na plakat z wrakiem
 const float GAME_OVER_CUT = 0.9f;
+const float GAME_OVER_CHOICE = GAME_OVER_CUT + 1.2f; // od tej chwili mozna wybrac: 0 - powtorka, 1 - do menu
 
-inline void drawGameOver(RenderTarget &target, const Font &font, const BoardArt &art, int score, int place, float time)
+inline void drawGameOver(RenderTarget &target, const Font &font, const BoardArt &art, int score, int place, int selected, float time)
 {
     const float t = time - GAME_OVER_CUT;
     if (t < 0)
@@ -290,7 +296,7 @@ inline void drawGameOver(RenderTarget &target, const Font &font, const BoardArt 
     const int big = min(80.f, W * 0.0535f);
     drawLabel(target, font, "КОНЕЦ ИГРЫ", big, slide + x, 165 - big * 0.62f, RED, 0.5);
     drawLabel(target, font, "GAME OVER", 24, slide + x, 224, INK, 0.5);
-    if (t < 1.2f)
+    if (time < GAME_OVER_CHOICE)
         return;
 
     drawLabel(target, font, "СЧЁТ: " + to_string(score), 56, x, 330, CREAM, 0.5);
@@ -298,5 +304,8 @@ inline void drawGameOver(RenderTarget &target, const Font &font, const BoardArt 
         drawLabel(target, font, "НОВЫЙ РЕКОРД!", 38, x, 415, GOLD, 0.5);
     else if (place > 1)
         drawLabel(target, font, "МЕСТО В ТАБЛИЦЕ: " + to_string(place), 30, x, 418, GOLD, 0.5);
-    drawLabel(target, font, "ENTER - МЕНЮ", 22, x, 472, CREAM, 0.5);
+
+    const char *const items[2][2] = {{"ЕЩЁ РАЗ!", "Try the mission again"}, {"В МЕНЮ", "Quit to menu"}};
+    for (int i = 0; i < 2; i++)
+        drawChoice(target, font, items[i][0], items[i][1], x, 486 + i * 104, 190, i == selected);
 }

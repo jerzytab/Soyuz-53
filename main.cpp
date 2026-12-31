@@ -12,6 +12,8 @@
 #include "headers/Settings.h"
 #include "headers/Leaderboard.h"
 #include "headers/Game.h"
+#include "headers/MissionScreen.h"
+#include "headers/Progress.h"
 
 using namespace std;
 using namespace sf;
@@ -22,10 +24,11 @@ View menuView(Vector2u size)
     return fitView(size, max(960.f, 720.f * size.x / size.y), 720);
 }
 
-// Wspolna petla rekordow i opcji; drawContent dostaje szerokosc kartki
-void showScreen(RenderWindow &window, Sounds &sounds, const string &title, const string &subtitle,
+// Wspolna petla rekordow, opcji i wyboru misji; drawContent dostaje szerokosc kartki.
+// Zwraca true, gdy gracz zatwierdzil wybor Enterem (tylko z choice)
+bool showScreen(RenderWindow &window, Sounds &sounds, const string &title, const string &subtitle,
                 const function<void(const Font &, float)> &drawContent,
-                const function<void(Keyboard::Key)> &pressKey = nullptr)
+                const function<void(Keyboard::Key)> &pressKey = nullptr, bool choice = false)
 {
     Font font;
     font.loadFromFile(SOVIET_FONT);
@@ -41,6 +44,8 @@ void showScreen(RenderWindow &window, Sounds &sounds, const string &title, const
         {
             if (event.type == Event::Closed)
                 window.close();
+            if (choice && event.type == Event::KeyReleased && event.key.code == Keyboard::Return)
+                return true;
             if (event.type != Event::KeyPressed)
                 continue;
             if (event.key.code == Keyboard::Escape)
@@ -55,6 +60,7 @@ void showScreen(RenderWindow &window, Sounds &sounds, const string &title, const
         film.drawPrint(window);
         window.display();
     }
+    return false;
 }
 
 void showLeaderboard(RenderWindow &window, Sounds &sounds)
@@ -87,6 +93,31 @@ void showSettings(RenderWindow &window, Settings &settings, Sounds &sounds)
     showScreen(window, sounds, "НАСТРОЙКИ", "OPTIONS",
                [&](const Font &font, float width) { drawSettings(window, font, settings, selected, width); }, pressKey);
     settings.save();
+}
+
+// Numer misji albo -1, gdy gracz wrocil do menu. Z jedna misja nie ma o co pytac
+int chooseMission(RenderWindow &window, Sounds &sounds)
+{
+    const int unlocked = loadUnlocked(MISSION_COUNT);
+    if (unlocked == 1)
+        return 0;
+
+    const MissionArt art;
+    Clock clock;
+    int selected = 0;
+    auto pressKey = [&](Keyboard::Key key)
+    {
+        int row = selected + (key == Keyboard::Down) - (key == Keyboard::Up);
+        if (row == selected || row < 0 || row >= unlocked)
+            return;
+        selected = row;
+        sounds.key.play();
+    };
+    bool chosen = showScreen(window, sounds, "МИССИИ", "CHOOSE A MISSION", [&](const Font &font, float width)
+    {
+        drawMissions(window, font, art, unlocked, selected, width, clock.getElapsedTime().asSeconds());
+    }, pressKey, true);
+    return chosen ? selected : -1;
 }
 
 int main()
@@ -132,9 +163,13 @@ int main()
                 switch (menu.GetPressedItem())
                 {
                 case 0:
-                    Game(window, sounds, settings).run();
+                {
+                    int mission = chooseMission(window, sounds);
+                    if (mission >= 0)
+                        Game(window, sounds, settings).run(mission);
                     window.setView(screen);
                     break;
+                }
                 case 1: showLeaderboard(window, sounds); break;
                 case 2: showSettings(window, settings, sounds); break;
                 case 3: window.close(); break;

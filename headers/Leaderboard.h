@@ -31,10 +31,11 @@ inline vector<ScoreEntry> loadScores()
     return scores;
 }
 
-// Zwraca miejsce w tablicy (od 1) albo 0, gdy wynik sie nie zmiescil
-inline int saveScore(int score)
+// Zwraca miejsce w tablicy (od 1) albo 0, gdy wynik sie nie zmiescil.
+// earlier: najlepszy zapisany wynik tej samej gry; nowy zastepuje go tylko wtedy, gdy jest wyzszy
+inline int saveScore(int score, int earlier = 0)
 {
-    if (score <= 0)
+    if (score <= earlier)
         return 0;
 
     char date[11];
@@ -42,6 +43,10 @@ inline int saveScore(int score)
     strftime(date, sizeof(date), "%Y-%m-%d", localtime(&now));
 
     vector<ScoreEntry> scores = loadScores();
+    auto old = find_if(scores.begin(), scores.end(),
+                       [&](const ScoreEntry &e) { return e.score == earlier; });
+    if (earlier > 0 && old != scores.end())
+        scores.erase(old);
     auto spot = find_if(scores.begin(), scores.end(),
                         [&](const ScoreEntry &e) { return e.score < score; });
     size_t place = spot - scores.begin() + 1;

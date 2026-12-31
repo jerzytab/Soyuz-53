@@ -26,6 +26,7 @@
 #include "MoonBoss.h"
 #include "Player.h"
 #include "Rocket.h"
+#include "Progress.h"
 #include "Settings.h"
 #include "Sounds.h"
 #include "StarBoss.h"
@@ -71,18 +72,18 @@ const int WAVE_COUNT = 3;
 
 struct Mission
 {
-    const char *place, *russian, *english; // plansza przed misja
+    const char *place, *englishPlace, *russian, *english; // plansza przed misja
     bool moon;
     Wave waves[WAVE_COUNT];
 };
 const Mission MISSIONS[] = {
-    {"ЛУНА", "СЛЕД ВЕДЁТ НА ЛУНУ. ТАМ СТАРЫЙ МИР!",
+    {"ЛУНА", "The Moon", "СЛЕД ВЕДЁТ НА ЛУНУ. ТАМ СТАРЫЙ МИР!",
      "The trail leads to the Moon, where the old world is hiding!", true, {
         {3, 1, {0, 0, 0, 1, 0, 0}, "МЫ НА ЛУНЕ. ОСТОРОЖНО!", "We are on the Moon. Be careful!"},
         {3, 1.1f, {0, 0, 0, 1, 1, 1}, "ВОЛНА 2: ОНИ СТРЕЛЯЮТ!", "Wave 2: they are shooting!"},
         {4, 1.2f, {0, 0, 0, 2, 1, 1}, "ВОЛНА 3: РЫЦАРИ ИДУТ!", "Wave 3: the knights are coming!"},
     }},
-    {"ОРБИТА", "ВРАГ ЛЕТИТ К ЗЕМЛЕ. ЗАЩИТИМ РОДИНУ!",
+    {"ОРБИТА", "Earth orbit", "ВРАГ ЛЕТИТ К ЗЕМЛЕ. ЗАЩИТИМ РОДИНУ!",
      "The enemy is flying to Earth. Defend the Motherland!", false, {
         {4, 1, {1, 0, 0, 0, 0, 0}, "СВЯЗЬ УСТАНОВЛЕНА", "Contact established"},
         {5, 1.1f, {1, 2, 0, 0, 0, 0}, "ВОЛНА 2: ЗА ВАМИ ПОГОНЯ!", "Wave 2: you are being hunted!"},
@@ -148,7 +149,8 @@ class Game
        delete e;
    }
 
-   void run()
+   // first: misja, od ktorej zaczyna sie gra
+   void run(int first = 0)
    {
      playIntro(window, font, sounds, film, settings.story());
      sounds.sputnik.pause();
@@ -158,7 +160,7 @@ class Game
      ship->settings(picture, 200, 200, 0, PLAYER_RADIUS);
      entities.push_back(ship);
      if (window.isOpen())
-       startMission(0);
+       startMission(first);
 
      Clock frame;
      while (window.isOpen() && playing)
@@ -183,12 +185,14 @@ class Game
 
      // Wyjscie w trakcie gry tez zapisuje wynik
      if (!ended)
-       saveScore(score);
+       saveScore(score, savedScore);
    }
 
    private:
    bool lost() const { return hull == 0; }
    bool fighting() const { return !lost() && !won; }
+   // Po przegranej widac juz «Ещё раз!»
+   bool choosing() const { return ended && !won && sinceEnd.seconds() >= GAME_OVER_CHOICE; }
    bool bossHere() const { return wave == WAVE_COUNT; }
    bool lastMission() const { return mission == MISSION_COUNT - 1; }
    const Mission &stage() const { return MISSIONS[mission]; }
@@ -209,11 +213,18 @@ class Game
        // Puszczenie, nie wcisniecie: menu tez reaguje na puszczenie Entera
        if (event.type == Event::KeyReleased && event.key.code == Keyboard::Return)
        {
-         if (!paused && card > 0)
+         if (choosing())
+         {
+           if (overItem == 0)
+             retry();
+           else
+             playing = false;
+         }
+         else if (!paused && card > 0)
            card = 0;
          else if (paused && pauseItem == 0)
            setPause(false);
-         else if (paused || ended)
+         else if (paused || (ended && won))
            playing = false;
        }
      }
@@ -228,6 +239,11 @@ class Game
      else if (paused && (key == Keyboard::Up || key == Keyboard::Down))
      {
        pauseItem = key == Keyboard::Down;
+       sounds.key.play();
+     }
+     else if (choosing() && (key == Keyboard::Up || key == Keyboard::Down))
+     {
+       overItem = key == Keyboard::Down;
        sounds.key.play();
      }
      else if (key == Keyboard::Space)
@@ -313,6 +329,9 @@ class Game
    void startMission(int number)
    {
      mission = number;
+     startScore = score;
+     startCharge = charge;
+     unlockMission(mission + 1, MISSION_COUNT);
      GROUND = stage().moon ? 690 : 0;
      clearEnemies();
      boss.reset(stage().moon ? static_cast<Boss *>(new MoonBoss(settings.moonBossStrength())) : new StarBoss(settings.bossStrength()));
@@ -327,6 +346,26 @@ class Game
      sounds.hit.play();
    }
 
+   // Ta sama misja od poczatku, z wynikiem i ladunkiem, z jakimi gracz do niej wszedl
+   void retry()
+   {
+     for (auto e : entities)
+       if (e != ship)
+         e->life = false;
+     ship->angle = 0;
+     ship->trail.clear();
+     if (bossHere())
+       sounds.music.calm(0);
+     sounds.bell.stop();
+     sounds.saucer.stop();
+     ended = sounded = titleShown = false;
+     freeze = slow = 0;
+     rocketsLeft = overItem = 0;
+     score = startScore;
+     charge = startCharge;
+     startMission(mission);
+   }
+
    void startWave(int number)
    {
      wave = number;
@@ -339,7 +378,7 @@ class Game
        sounds.alarm.play();
        return;
      }
-     dispatch.send(stage().waves[wave].russian, stage().waves[wave].english, wave > 0);
+     dispatch.send(stage().waves[wave].russian, stage().waves[wave].english, wave > 0, true);
      if (wave > 0)
        hull = min(FULL_HULL, hull + WAVE_REPAIR);
      coming = max(1.f, round(stage().waves[wave].asteroids * density));
@@ -833,7 +872,9 @@ class Game
        startMission(mission + 1);
      if (!ended && (lost() || boss->move == Boss::Gone))
      {
-       place = saveScore(score);
+       place = saveScore(score, savedScore);
+       if (place > 0)
+         savedScore = score;
        ended = true;
        sinceEnd.restart();
      }
@@ -915,7 +956,7 @@ class Game
      if (titleShown)
        drawSalvoTitle(window, font, 1 - max(0.f, freeze) / SALVO_TITLE);
      if (lost())
-       drawGameOver(window, font, art, score, place, sinceEnd.seconds());
+       drawGameOver(window, font, art, score, place, overItem, sinceEnd.seconds());
    }
 
    // Smuga po uniku i luk, ktory zapelnia sie przed nastepnym
@@ -960,12 +1001,13 @@ class Game
    float freeze = 0, slow = 0; // ile jeszcze sekund gra stoi, a potem zwalnia
    int slowFrame = 0;
    bool titleShown = false, hinted = false;
-   int mission = 0;
+   int mission = 0, startScore = 0, startCharge = 0; // stan z poczatku misji, do powtorki
+   int savedScore = 0; // najlepszy wynik tej gry, ktory juz jest w tablicy
    float card = 0; // sekundy, przez ktore plansza misji zaslania gre
    int wave = 0, coming = 0; // coming: asteroidy fali, ktore jeszcze nie wlecialy
    vector<MinionKind> comingMinions;
    bool waveOver = false;
    bool playing = true, paused = false;
-   int pauseItem = 0;
+   int pauseItem = 0, overItem = 0;
    bool won = false, ended = false, blasted = false, sounded = false;
 };

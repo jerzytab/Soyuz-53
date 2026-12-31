@@ -2,3 +2,4 @@ build/
 cmake-build-*/
 .idea/
 settings.txt
+progress.txt
