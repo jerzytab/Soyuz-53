@@ -1,351 +1,210 @@
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
-#include <iostream>
-#include <time.h>
-#include <list>
-#include <math.h>
-#include <sstream>
+#include <functional>
 #include <stdlib.h>
+#include <string>
+#include <time.h>
 
-#include "headers/MainMenu.h"
 #include "headers/Main.h"
-#include "headers/Player.h"
-#include "headers/Collider.h"
-#include "headers/Bullet.h"
-#include "headers/Asteroid.h"
+#include "headers/Soviet.h"
+#include "headers/MainMenu.h"
+#include "headers/Sounds.h"
+#include "headers/Settings.h"
 #include "headers/Leaderboard.h"
+#include "headers/Game.h"
+#include "headers/MissionScreen.h"
+#include "headers/CommanderScreen.h"
+#include "headers/Progress.h"
 
 using namespace std;
 using namespace sf;
 
+// Menu i ekrany maja wysokosc 720 i szerokosc dopasowana do monitora, co najmniej 960
+View menuView(Vector2u size)
+{
+    return fitView(size, max(960.f, 720.f * size.x / size.y), 720);
+}
+
+// Wspolna petla rekordow, opcji i wyboru; drawContent dostaje szerokosc kartki, a bez tytulu rysuje caly ekran.
+// Zwraca true, gdy gracz zatwierdzil wybor Enterem (tylko z choice)
+bool showScreen(RenderWindow &window, Sounds &sounds, const string &title, const string &subtitle,
+                const function<void(const Font &, float)> &drawContent,
+                const function<void(Keyboard::Key)> &pressKey = nullptr, bool choice = false)
+{
+    Font font;
+    font.loadFromFile(SOVIET_FONT);
+
+    const MenuArt art;
+    const Film film;
+    Clock clock;
+    bool showing = true;
+    while (window.isOpen() && showing)
+    {
+        Event event;
+        while (window.pollEvent(event))
+        {
+            if (event.type == Event::Closed)
+                window.close();
+            if (choice && event.type == Event::KeyReleased && event.key.code == Keyboard::Return)
+                return true;
+            if (event.type != Event::KeyPressed)
+                continue;
+            if (event.key.code == Keyboard::Escape)
+                showing = false;
+            else if (pressKey)
+                pressKey(event.key.code);
+        }
+        if (!title.empty())
+            drawScreen(window, font, art, title, subtitle, clock.getElapsedTime().asSeconds());
+        drawContent(font, sheetWidth(window));
+        sounds.music.update();
+        sounds.music.draw(window);
+        film.drawPrint(window);
+        window.display();
+    }
+    return false;
+}
+
+void showLeaderboard(RenderWindow &window, Sounds &sounds)
+{
+    const vector<ScoreEntry> scores = loadScores();
+    const CommanderArt art;
+    showScreen(window, sounds, "РЕКОРДЫ", "LEADERBOARD",
+               [&](const Font &font, float width) { drawLeaderboard(window, font, art, scores, width); });
+}
+
+// Zmiany slychac od razu, zapis przy wyjsciu z ekranu
+void showSettings(RenderWindow &window, Settings &settings, Sounds &sounds)
+{
+    int selected = 0;
+    auto pressKey = [&](Keyboard::Key key)
+    {
+        int row = selected + (key == Keyboard::Down) - (key == Keyboard::Up);
+        int direction = (key == Keyboard::Right) - (key == Keyboard::Left);
+        if (row != selected && row >= 0 && row < SETTINGS_COUNT)
+        {
+            selected = row;
+            sounds.key.play();
+        }
+        else if (direction != 0 && settings.change(selected, direction))
+        {
+            sounds.music.setVolume(settings.music());
+            sounds.setVolume(settings.sounds());
+            (Settings::isVolume(selected) ? sounds.count : sounds.key).play();
+        }
+    };
+    showScreen(window, sounds, "НАСТРОЙКИ", "OPTIONS",
+               [&](const Font &font, float width) { drawSettings(window, font, settings, selected, width); }, pressKey);
+    settings.save();
+}
+
+// Numer misji albo -1, gdy gracz wrocil do menu. Na poczatku wskazana jest najdalsza odblokowana
+int chooseMission(RenderWindow &window, Sounds &sounds)
+{
+    const int unlocked = loadUnlocked(MISSION_COUNT);
+    const MissionArt art;
+    Clock clock;
+    int selected = unlocked - 1;
+    auto pressKey = [&](Keyboard::Key key)
+    {
+        int row = selected + (key == Keyboard::Down) - (key == Keyboard::Up);
+        if (row == selected || row < 0 || row >= unlocked)
+            return;
+        selected = row;
+        sounds.key.play();
+    };
+    bool chosen = showScreen(window, sounds, "МИССИИ", "CHOOSE A MISSION", [&](const Font &font, float width)
+    {
+        drawMissions(window, font, art, unlocked, selected, width, clock.getElapsedTime().asSeconds());
+    }, pressKey, true);
+    return chosen ? selected : -1;
+}
+
+// Zmienia commander; false, gdy gracz sie cofnal
+bool chooseCommander(RenderWindow &window, Sounds &sounds, int &commander)
+{
+    const CommanderArt art;
+    Clock clock;
+    auto pressKey = [&](Keyboard::Key key)
+    {
+        const int step = (key == Keyboard::Right) - (key == Keyboard::Left);
+        if (step == 0)
+            return;
+        commander = (commander + step + COMMANDER_COUNT) % COMMANDER_COUNT;
+        sounds.key.play();
+    };
+    return showScreen(window, sounds, "", "", [&](const Font &font, float)
+    {
+        drawCommanders(window, font, art, commander, clock.getElapsedTime().asSeconds());
+    }, pressKey, true);
+}
+
 int main()
 {
-    RenderWindow window(VideoMode(960, 720), "Menu", Style::Default); // Fullscreen, Default
-    MainMenu menu(window.getSize().x, window.getSize().y);
+    srand(time(0));
+
+    // Jedyne okno: menu, ekrany i gra rysuja w nim na zmiane
+    RenderWindow window(VideoMode::getDesktopMode(), utf8("Союз-53"), Style::Fullscreen, SMOOTH_EDGES);
+    window.setFramerateLimit(60);
     window.setMouseCursorVisible(false);
+    W = max(float(MIN_W), float(H) * window.getSize().x / window.getSize().y);
+    const View screen = menuView(window.getSize());
+    window.setView(screen);
+    MainMenu menu(screen.getSize().x, screen.getSize().y);
 
     Image icon;
-    icon.loadFromFile("images/logo.png");
-    window.setIcon(32, 32, icon.getPixelsPtr());
+    if (icon.loadFromFile("images/logo.png"))
+        window.setIcon(icon.getSize().x, icon.getSize().y, icon.getPixelsPtr());
 
-    RectangleShape background;
-    background.setSize(Vector2f(960, 720));
-    Texture Maintexture;
-    Maintexture.loadFromFile("images/backgroundMainMenu.jpg");
-    background.setTexture(&Maintexture);
+    Settings settings;
+    settings.load();
 
-    RectangleShape t1, t4, t6;
-    Texture spacecraft, asteroid1, asteroid2, t5;
-
-    spacecraft.loadFromFile("images/spaceship/space2.png");
-    t1.setTexture(&spacecraft);
-
-    t5.loadFromFile("images/spaceship/fire_balls1.png");
-
-    int costium = rand() % 3 + 1;
-    if(costium == 1)
-    {
-        asteroid1.loadFromFile("images/asteroids/asteroid3.png");
-    }
-    else if (costium == 2)
-    {
-        asteroid1.loadFromFile("images/asteroids/asteroid4.png");
-    }
-    else {
-        asteroid1.loadFromFile("images/asteroids/asteroid5.png");
-    }
-    t4.setTexture(&asteroid1);
-
-    asteroid2.loadFromFile("images/asteroids/asteroid6.png");
-    t6.setTexture(&asteroid2);
-
-    spacecraft.setSmooth(true);
-
-    Animation sRock(asteroid1, 0, 0, 64, 64, 16, 0.2);
-    Animation sRock_small(asteroid2, 0, 0, 64, 64, 16, 0.2);
-    Animation sBullet(t5, 0, 0, 32, 64, 16, 0.8);
-    Animation sPlayer(spacecraft, 40, 0, 40, 40, 1, 0);
-    Animation sPlayer_go(spacecraft, 40, 40, 40, 40, 1, 0);
-
-    Music music;
-    if (!music.openFromFile("music/music0.ogg"))
-    {
-        cout << "No music is here";
-    }
-    music.play();
+    Sounds sounds;
+    sounds.setVolume(settings.sounds());
+    sounds.music.setVolume(settings.music());
+    sounds.sputnik.play();
+    int commander = 0; // ostatnio wybrany
 
     while (window.isOpen())
     {
         Event event;
-
         while (window.pollEvent(event))
         {
-            switch (event.type)
-            {
-            case Event::KeyReleased:
-                switch (event.key.code)
-                {
-                case Keyboard::Up:
-                    menu.MoveUp();
-                    break;
-
-                case Keyboard::Down:
-                    menu.MoveDown();
-                    break;
-
-                case Keyboard::Return:
-                    RenderWindow Play(VideoMode(W, H), "Sputnik 53", Style::Fullscreen);
-                    Play.setFramerateLimit(60);
-                    RenderWindow LEADERBOARD(VideoMode(960, 720), "LEADERBOARD");
-                    RenderWindow OPTIONS(VideoMode(960, 720), "OPTIONS");
-
-                    if (Play.isOpen())
-                    {
-                        music.pause();
-                    }
-
-                    srand(time(0));
-
-                    list<Entity *> entities;
-
-                    // Generowanie asteroid tj max size(15)
-                    for (int i = 0; i < 5; i++)
-                    {
-                        asteroid *a = new asteroid();
-                        a->settings(sRock, rand() % W, rand() % H, rand() % 360, 25);
-                        entities.push_back(a);
-                    }
-
-                    // Generowanie statku
-                    player *p = new player();
-                    p->settings(sPlayer, 200, 200, 0, 20);
-                    entities.push_back(p);
-
-                    int score = 0;
-
-                    ostringstream score_screen;
-                    score_screen << "Score: " << score;
-
-                    Font score_font;
-                    if (!score_font.loadFromFile("fonts/TrenchThin.ttf"))
-                    {
-                        cout << "No font is here";
-                    }
-
-                    Text text;
-                    text.setFont(score_font);
-                    text.setString(score_screen.str());
-                    text.setCharacterSize(40);
-
-                    switch (menu.GetPressedItem())
-                    {
-                    case 0:
-
-                        while (Play.isOpen())
-                        {
-                            Event aevent;
-                            while (Play.pollEvent(aevent))
-                            {
-                                if (aevent.type == Event::Closed)
-                                {
-                                    Play.close();
-                                }
-                                if (aevent.type == Event::KeyPressed)
-                                {
-                                    if (aevent.key.code == Keyboard::Escape)
-                                    {
-                                        Play.close();
-                                    }
-                                }
-                            }
-                            Music fire, bangLarge, bangSmall, thrust;
-                            if (!fire.openFromFile("music/fire.wav"))
-                            {
-                                cout << "No music is here";
-                            }
-                            if (!bangLarge.openFromFile("music/bangLarge.wav"))
-                            {
-                                cout << "No music is here";
-                            }
-                            if (!bangSmall.openFromFile("music/bangSmall.wav"))
-                            {
-                                cout << "No music is here";
-                            }
-                            if (!thrust.openFromFile("music/thrust.wav"))
-                            {
-                                cout << "No music is here";
-                            }
-
-                            if (Mouse::isButtonPressed(Mouse::Left))
-                            {
-                                bullet *b = new bullet();
-                                b->settings(sBullet, p->x, p->y, p->angle, 1);
-                                entities.push_back(b);
-                                fire.play();
-                            }
-                            if (Keyboard::isKeyPressed(Keyboard::D)) { p->angle += 3; }
-                            if (Keyboard::isKeyPressed(Keyboard::A)) { p->angle -= 3; }
-                            if (Keyboard::isKeyPressed(Keyboard::W)) { p->thrust = true; /*thrust.play();*/ }
-                            else { p->thrust = false; }
-
-                            for (auto a : entities)
-                                for (auto b : entities)
-                                {
-                                    if (a->name == "asteroid" && b->name == "bullet")
-                                        if (isCollide(a, b))
-                                        {
-                                            a->life = false;
-                                            b->life = false;
-
-                                            bangLarge.play();
-
-                                            costium = rand() % 3 + 1;
-                                            if(costium == 1)
-                                            {
-                                                asteroid2.loadFromFile("images/asteroids/asteroid6.png");
-                                            }
-                                            else if (costium == 2)
-                                            {
-                                                asteroid2.loadFromFile("images/asteroids/asteroid7.png");
-                                            }
-                                            else {
-                                                asteroid2.loadFromFile("images/asteroids/asteroid8.png");
-                                            }
-                                            t6.setTexture(&asteroid2);
-
-                                            score += 10;
-                                            score_screen.str("");
-                                            score_screen << "Score: " << score;
-                                            text.setString(score_screen.str());
-
-                                            for (int i = 0; i < 2; i++)
-                                            {
-                                                if (a->R == 15)
-                                                    continue;
-                                                Entity *e = new asteroid();
-                                                e->settings(sRock_small, a->x, a->y, rand() % 360, 15);
-                                                entities.push_back(e);
-                                            }
-                                        }
-
-                                    if (a->name == "player" && b->name == "asteroid")
-                                        if (isCollide(a, b))
-                                        {
-                                            b->life = false;
-
-                                            // Sprawdzanie kolizji
-                                            p->settings(sPlayer, W / 2, H / 2, 0, 1);
-                                            p->dx = 0;
-                                            p->dy = 0;
-                                        }
-                                }
-
-                            if (rand() % 150 == 0)
-                            {
-                                asteroid *a = new asteroid();
-                                a->settings(sRock, 0, rand() % H, rand() % 360, 25);
-                                entities.push_back(a);
-                            }
-
-                            for (auto i = entities.begin(); i != entities.end();)
-                            {
-                                Entity *e = *i;
-
-                                e->update();
-
-                                if (e->life == false)
-                                {
-                                    bangSmall.play();
-
-                                    score += 5;
-                                    score_screen.str("");
-                                    score_screen << "Score: " << score;
-                                    text.setString(score_screen.str());
-
-                                    i = entities.erase(i);
-                                    delete e;
-                                }
-                                else
-                                    i++;
-                            }
-
-                            LEADERBOARD.close();
-                            OPTIONS.close();
-                            Play.clear();
-                            for (auto i : entities)
-                                i->draw(Play);
-                            Play.draw(text);
-                            Play.display();
-                            music.play();
-                        }
-                        break;
-                    case 1:
-                        while (LEADERBOARD.isOpen())
-                        {
-                            Event aevent;
-                            while (LEADERBOARD.pollEvent(aevent))
-                            {
-                                if (aevent.type == Event::Closed)
-                                {
-                                    LEADERBOARD.close();
-                                }
-                                if (aevent.type == Event::KeyPressed)
-                                {
-                                    if (aevent.key.code == Keyboard::Escape)
-                                    {
-                                        LEADERBOARD.close();
-                                    }
-                                }
-                            }
-                            Play.close();
-                            LEADERBOARD.clear();
-                            OPTIONS.close();
-                            LEADERBOARD.display();
-                        }
-                        break;
-                    case 2:
-                        while (OPTIONS.isOpen())
-                        {
-                            Event aevent;
-                            while (OPTIONS.pollEvent(aevent))
-                            {
-                                if (aevent.type == Event::Closed)
-                                {
-                                    OPTIONS.close();
-                                }
-                                if (aevent.type == Event::KeyPressed)
-                                {
-                                    if (aevent.key.code == Keyboard::Escape)
-                                    {
-                                        OPTIONS.close();
-                                    }
-                                }
-                            }
-                            Play.close();
-                            LEADERBOARD.close();
-                            OPTIONS.clear();
-                            OPTIONS.display();
-                        }
-                        break;
-                    case 3:
-                        window.close();
-                        break;
-                    }
-
-                    break;
-                }
-
-                break;
-            case Event::Closed:
+            if (event.type == Event::Closed)
                 window.close();
 
-                break;
+            if (event.type != Event::KeyReleased)
+                continue;
+
+            if (event.key.code == Keyboard::Up && menu.MoveUp()) sounds.key.play();
+            if (event.key.code == Keyboard::Down && menu.MoveDown()) sounds.key.play();
+            if (event.key.code == Keyboard::Return)
+            {
+                switch (menu.GetPressedItem())
+                {
+                case 0:
+                {
+                    // Esc przy dowodcy wraca do misji
+                    int mission = chooseMission(window, sounds);
+                    while (mission >= 0 && !chooseCommander(window, sounds, commander) && window.isOpen())
+                        mission = chooseMission(window, sounds);
+                    if (mission >= 0 && window.isOpen())
+                        Game(window, sounds, settings, commander).run(mission);
+                    window.setView(screen);
+                    break;
+                }
+                case 1: showLeaderboard(window, sounds); break;
+                case 2: showSettings(window, settings, sounds); break;
+                case 3: window.close(); break;
+                }
             }
         }
 
-        window.clear();
-        window.draw(background);
         menu.draw(window);
+        window.setView(screen);
+        sounds.music.update();
+        sounds.music.draw(window);
         window.display();
     }
+    return 0;
 }

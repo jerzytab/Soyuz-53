@@ -11,32 +11,24 @@
 using namespace std;
 using namespace sf;
 
-const int W = 1200;
+// Plansza: wysokosc stala, szerokosc main() dopasowuje do proporcji monitora
+const int MIN_W = 1200;
 const int H = 800;
+float W = MIN_W;
+float GROUND = 0;  // wysokosc gruntu na planszy; 0, gdy misja jest w prozni i plansza zawija sie w pionie
+float CEILING = 0; // wysokosc sufitu, gdy jest grunt
+float GRAVITY = 0; // o tyle na klatke przyspiesza spadajacy statek
 
 float DEGTORAD = 0.017453f;
 
-#define MAX_NUMBER_OF_ITEMS 4
-
-class MainMenu
+// Mierzy czas gry, ktory stoi podczas pauzy; now to licznik sekund prowadzony przez gre
+class Stopwatch
 {
-public:
-	MainMenu(float width, float height);
+    const float &now;
+    float start;
 
-	void draw(RenderWindow &window);
-	void MoveUp();
-	void MoveDown();
-
-	int GetPressedItem() {
-	    return selectedItemIndex;
-    }
-
-    ~MainMenu();
-
-private:
-	int selectedItemIndex;
-	Font font;
-	Text mainMenu[MAX_NUMBER_OF_ITEMS];
-
+    public:
+    explicit Stopwatch(const float &now) : now(now), start(now) {}
+    float seconds() const { return now - start; }
+    void restart() { start = now; }
 };
-
