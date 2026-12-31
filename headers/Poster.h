@@ -105,15 +105,16 @@ class Film
     // Sam druk: ziarno papieru i ciemniejsze brzegi, bez migotania
     void drawPrint(RenderTarget &target, int shiftX = 0, int shiftY = 0) const
     {
-        Sprite paper(grain, IntRect(shiftX, shiftY, W + 1, H));
+        const float w = target.getView().getSize().x, h = target.getView().getSize().y;
+        Sprite paper(grain, IntRect(shiftX, shiftY, w + 1, h + 1));
         target.draw(paper, BlendMultiply);
 
         const Color edge(0, 0, 0, 65), clear(0, 0, 0, 0);
-        const float side = W * 0.16f;
+        const float side = w * 0.16f;
         VertexArray shade(Quads);
         auto corner = [&](float x, float y, Color color) { shade.append(Vertex(Vector2f(x, y), color)); };
-        corner(0, 0, edge); corner(side, 0, clear); corner(side, H, clear); corner(0, H, edge);
-        corner(W, 0, edge); corner(W - side, 0, clear); corner(W - side, H, clear); corner(W, H, edge);
+        corner(0, 0, edge); corner(side, 0, clear); corner(side, h, clear); corner(0, h, edge);
+        corner(w, 0, edge); corner(w - side, 0, clear); corner(w - side, h, clear); corner(w, h, edge);
         target.draw(shade);
     }
 

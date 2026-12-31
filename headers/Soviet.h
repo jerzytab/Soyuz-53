@@ -94,17 +94,3 @@ inline float easeOut(float t)
     t = max(0.f, min(1.f, t));
     return 1 - (1 - t) * (1 - t) * (1 - t);
 }
-
-// Tlo ekranow poza menu: jasny papier, promienie i czerwony naglowek
-inline void drawPaper(RenderTarget &target, const Font &font, const string &title, const string &subtitle)
-{
-    const float w = target.getView().getSize().x;
-    target.clear(CREAM);
-    drawRays(target, w - 205, 330, 24, SAND);
-    drawPolygon(target, {{0, 0}, {w, 0}, {w, 70}, {0, 120}}, RED);
-    drawPolygon(target, {{0, 120}, {w, 70}, {w, 77}, {0, 127}}, GOLD);
-    drawStar(target, 55, 52, 32, GOLD);
-    drawLabel(target, font, title, 50, 105, 18, CREAM);
-    drawLabel(target, font, subtitle, 22, w - 30, 22, CREAM, 1);
-    drawLabel(target, font, "ESC - НАЗАД", 20, 50, 675, DARK_RED);
-}

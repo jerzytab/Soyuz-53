@@ -37,13 +37,6 @@ const int START_ASTEROIDS = 5;
 const int SPAWN_EVERY = 150; // srednio co tyle klatek nowa asteroida
 const int PRAISE_EVERY = 100; // co tyle punktow pochwala z centrum
 
-void loadTexture(Texture &texture, const string &path)
-{
-    // SFML sam wypisuje na konsole, ktorego pliku brakuje
-    texture.loadFromFile(path);
-    texture.setSmooth(true);
-}
-
 // Widok width x height na srodku ekranu; przy innych proporcjach zostaja pasy po bokach
 View fitView(Vector2u size, float viewWidth, float viewHeight)
 {
@@ -306,12 +299,9 @@ void showScreen(RenderWindow &window, const vector<ScoreEntry> *scores = nullptr
     Font font;
     font.loadFromFile(SOVIET_FONT);
 
-    Texture cosmonautTexture;
-    loadTexture(cosmonautTexture, "images/player.png");
-    Sprite cosmonaut(cosmonautTexture);
-    cosmonaut.setScale(0.62f, 0.62f);
-    cosmonaut.setPosition(window.getView().getSize().x - 415, 90);
-
+    const MenuArt art;
+    const Film film;
+    Clock clock;
     bool showing = true;
     while (window.isOpen() && showing)
     {
@@ -323,14 +313,18 @@ void showScreen(RenderWindow &window, const vector<ScoreEntry> *scores = nullptr
             if (event.type == Event::KeyPressed && event.key.code == Keyboard::Escape)
                 showing = false;
         }
+        const float t = clock.getElapsedTime().asSeconds(), width = sheetWidth(window);
         if (scores)
-            drawLeaderboard(window, font, *scores);
+        {
+            drawScreen(window, font, art, "РЕКОРДЫ", "LEADERBOARD", t);
+            drawLeaderboard(window, font, *scores, width);
+        }
         else
         {
-            drawPaper(window, font, "НАСТРОЙКИ", "OPTIONS");
-            drawLabel(window, font, "СКОРО БУДЕТ", 40, 50, 320, DARK_RED);
+            drawScreen(window, font, art, "НАСТРОЙКИ", "OPTIONS", t);
+            drawStamp(window, font, "СКОРО БУДЕТ", width / 2, 390, t);
         }
-        window.draw(cosmonaut);
+        film.drawPrint(window);
         window.display();
     }
 }
@@ -373,8 +367,8 @@ int main()
             if (event.type != Event::KeyReleased)
                 continue;
 
-            if (event.key.code == Keyboard::Up) menu.MoveUp();
-            if (event.key.code == Keyboard::Down) menu.MoveDown();
+            if (event.key.code == Keyboard::Up && menu.MoveUp()) sounds.key.play();
+            if (event.key.code == Keyboard::Down && menu.MoveDown()) sounds.key.play();
             if (event.key.code == Keyboard::Return)
             {
                 switch (menu.GetPressedItem())

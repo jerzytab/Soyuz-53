@@ -29,7 +29,7 @@ The intro and the gameplay graphics are collages cut from scans of real posters.
 - [*Добролёт*](https://commons.wikimedia.org/wiki/File:Добролёт._Аэрофотосъёмка._Съёмка_с_самолёта_ускоряет_землеустройство.jpg), aerial photography poster, 1925
 - G. Klucis, [*Молодёжь, на самолёты*](https://commons.wikimedia.org/wiki/File:Klucis,_Молодёж,_-_на_самолеты.jpg) (Youth, to the planes), 1934
 
-The countdown, the ship, the Earth and the satellite come from the rocket poster from the main menu (`images/backgroundMainMenu.jpg`).
+The countdown, the ship, the Earth and the satellite in the game and the menu come from the rocket poster (`images/backgroundMainMenu.jpg`).
 
 Your ship starts with 100% hull. A large asteroid takes 35%, a small one 15%; at 0% the game is over. The 10 best scores are kept in `leaderboard_score.txt` next to the game.
 

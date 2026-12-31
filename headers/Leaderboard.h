@@ -58,21 +58,26 @@ inline int saveScore(int score)
     return place;
 }
 
-inline void drawLeaderboard(RenderTarget &target, const Font &font, const vector<ScoreEntry> &scores)
+// Wiersze tabeli na kartce szerokosci width
+inline void drawLeaderboard(RenderTarget &target, const Font &font, const vector<ScoreEntry> &scores, float width)
 {
-    drawPaper(target, font, "РЕКОРДЫ", "LEADERBOARD");
-    const float k = target.getView().getSize().x / 960; // kolumny szersze na szerszym ekranie
     if (scores.empty())
         drawLabel(target, font, "ПОКА НЕТ РЕКОРДОВ", 30, 50, 330, DARK_RED);
 
     for (size_t i = 0; i < scores.size() && i < LEADERBOARD_SIZE; i++)
     {
-        float y = 150 + i * 50;
+        float y = 150 + i * 52;
         Color color = i == 0 ? CREAM : INK;
         if (i == 0)
-            drawPolygon(target, {{0, y - 4}, {560 * k, y - 4}, {560 * k - 12, y + 42}, {0, y + 42}}, RED);
-        drawLabel(target, font, to_string(i + 1) + ".", 28, 90, y, color, 1);
-        drawLabel(target, font, to_string(scores[i].score), 28, 240 * k, y, color, 1);
-        drawLabel(target, font, scores[i].date, 28, 520 * k, y, color, 1);
+        {
+            drawPolygon(target, {{-20, y - 6}, {width + 19, y - 9}, {width + 3, y + 46}, {-20, y + 48}}, INK);
+            drawPolygon(target, {{-20, y - 2}, {width + 12, y - 5}, {width - 2, y + 42}, {-20, y + 44}}, RED);
+            drawStar(target, 34, y + 20, 14, GOLD);
+        }
+        else if (i > 1)
+            drawPolygon(target, {{40, y - 8}, {width - 40, y - 8}, {width - 40, y - 6}, {40, y - 6}}, SAND);
+        drawLabel(target, font, to_string(i + 1) + ".", 28, 95, y, color, 1);
+        drawLabel(target, font, to_string(scores[i].score), 28, width * 0.46f, y, color, 1);
+        drawLabel(target, font, scores[i].date, 28, width - 50, y, color, 1);
     }
 }
